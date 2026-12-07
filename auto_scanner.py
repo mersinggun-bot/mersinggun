@@ -139,7 +139,8 @@ def send_telegram(text):
     if not TG_TOKEN or not TG_CHAT_ID:
         print("Missing Telegram credentials")
         return
-    url = "https://telegram.org" + TG_TOKEN + "/sendMessage"
+    base = "https://" + "api.telegram.org" + "/bot"
+    url = base + TG_TOKEN + "/sendMessage"
     resp = requests.post(url, json={"chat_id": TG_CHAT_ID, "text": text})
     print("Telegram response:", resp.status_code, resp.text)
 
