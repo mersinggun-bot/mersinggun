@@ -21,13 +21,14 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install yfinance pandas requests google-genai pytz
+        run: |
+          pip install pandas requests pytz
+          pip install --upgrade --no-cache-dir git+https://github.com
 
       - name: Run Auto Scanner
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python auto_scanner.py
 
       - name: Save alert memory
