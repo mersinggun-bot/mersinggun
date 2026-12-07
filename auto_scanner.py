@@ -6,7 +6,7 @@ from datetime import datetime
 import pytz
 from tvDatafeed import TvDatafeed, Interval
 
-# Exact TradingView Symbols & Exchanges (Gold, Crypto, 7 Majors, & JPY Crosses)
+# Exact TradingView Symbols & Exchanges (15 Pairs)
 TV_PAIRS = {
     "XAUUSD": ("XAUUSD", "OANDA"),
     "BTCUSD": ("BTCUSDT", "BINANCE"),
@@ -22,7 +22,7 @@ TV_PAIRS = {
     "AUDJPY": ("AUDJPY", "OANDA"),
     "CADJPY": ("CADJPY", "OANDA"),
     "CHFJPY": ("CHFJPY", "OANDA"),
-    "NZDJPY": ("NZDJPY", "OANDA")
+    "NZDJPY": ("NZDJPY", "OANDA"),
 }
 
 TV_INTERVALS = {
@@ -62,7 +62,7 @@ def init_weekly_stats():
         "pairs": {p: {"wins": 0, "losses": 0, "active_trade": None} for p in TV_PAIRS}
     }
     stats = load_json(STATS_FILE, default_stats)
-    # Auto-reset scoreboard on a new week
+    # Auto-reset scoreboard every Monday (Asia/Kuala_Lumpur)
     if stats.get("week_id") != week_id:
         stats = default_stats
     for p in TV_PAIRS:
@@ -70,7 +70,7 @@ def init_weekly_stats():
             stats["pairs"][p] = {"wins": 0, "losses": 0, "active_trade": None}
     return stats
 
-def format_scoreboard_text(stats, active_pairs=None):
+def format_scoreboard_text(stats):
     myt = pytz.timezone("Asia/Kuala_Lumpur")
     week_num = datetime.now(myt).isocalendar()[1]
     lines = [
@@ -78,8 +78,7 @@ def format_scoreboard_text(stats, active_pairs=None):
         "────────────────────"
     ]
     tot_w, tot_l = 0, 0
-    display_pairs = active_pairs if active_pairs else list(TV_PAIRS.keys())
-    for pair in display_pairs:
+    for pair in TV_PAIRS:
         p_data = stats["pairs"].get(pair, {"wins": 0, "losses": 0})
         w, l = p_data["wins"], p_data["losses"]
         tot = w + l
@@ -106,13 +105,13 @@ def is_active_session(pair, use_filter):
     return 15 <= now.hour <= 23
 
 def get_decimals(pair):
-    if pair in ("XAUUSD", "BTCUSD"):
+    if pair == "BTCUSD" or pair == "XAUUSD":
         return 2
     if pair.endswith("JPY"):
         return 3
     return 4
 
-def check_pair(tv, pair, symbol, exchange, tf_str, stats):
+def check_pair(tv, pair, symbol, exchange, tf_str, stats, allow_new_signal=True):
     tv_int = TV_INTERVALS.get(tf_str, Interval.in_15_minute)
     df = tv.get_hist(symbol=symbol, exchange=exchange, interval=tv_int, n_bars=250)
     if df is None or df.empty:
@@ -152,6 +151,10 @@ def check_pair(tv, pair, symbol, exchange, tf_str, stats):
                 p_stats["losses"] += 1
                 p_stats["active_trade"] = None
                 outcome_msg = f"❌ LOSS ({pair} SELL hit SL @ {active['sl']})"
+
+    # If pair is unticked, stop after checking open trade outcome
+    if not allow_new_signal:
+        return {"status": "WAIT", "outcome": outcome_msg}
 
     # ATR (14)
     tr = pd.concat([
@@ -278,23 +281,32 @@ if __name__ == "__main__":
 
     tv = TvDatafeed()
 
-    for pair in active_pairs:
-        info = TV_PAIRS.get(pair)
-        if not info:
+    for pair, info in TV_PAIRS.items():
+        is_ticked = pair in active_pairs
+        has_open_trade = stats["pairs"].get(pair, {}).get("active_trade") is not None
+
+        if not is_ticked and not has_open_trade:
             continue
+
         symbol, exchange = info
-        if not is_active_session(pair, use_filter):
+        if is_ticked and not is_active_session(pair, use_filter):
             print(f"Skipping {pair} (outside active MYT session)")
             continue
-        res = check_pair(tv, pair, symbol, exchange, tf, stats)
+
+        res = check_pair(tv, pair, symbol, exchange, tf, stats, allow_new_signal=is_ticked)
         if res is None:
-            state[pair] = "WAIT"
+            if is_ticked:
+                state[pair] = "WAIT"
             print(f"{pair} ({exchange}:{symbol} {tf}): No data")
             continue
 
         if res.get("outcome"):
             scoreboard_updated = True
             print(res["outcome"])
+
+        if not is_ticked:
+            state[pair] = "WAIT"
+            continue
 
         if res["status"] == "WAIT":
             state[pair] = "WAIT"
@@ -308,7 +320,7 @@ if __name__ == "__main__":
             else:
                 print(f"{pair} ({exchange}:{symbol} {tf}): Already alerted {res['direction']}")
 
-    scoreboard_text = format_scoreboard_text(stats, active_pairs)
+    scoreboard_text = format_scoreboard_text(stats)
     with open(SCOREBOARD_TXT, "w") as f:
         f.write(scoreboard_text)
 
