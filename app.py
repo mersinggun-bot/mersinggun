@@ -10,7 +10,7 @@ st.caption("Control your 15-Minute Telegram Auto-Scanner from anywhere")
 GH_USER = "mersinggun-bot"
 GH_REPO = "mersinggun"
 GH_TOKEN = st.secrets.get("GITHUB_TOKEN", "")
-API_BASE = "https://" + "https://github.com" + f"/repos/{GH_USER}/{GH_REPO}"
+API_BASE = "https://" + "api." + "github.com" + f"/repos/{GH_USER}/{GH_REPO}"
 
 HEADERS = {
     "Authorization": f"token {GH_TOKEN}",
