@@ -6,11 +6,23 @@ from datetime import datetime
 import pytz
 from tvDatafeed import TvDatafeed, Interval
 
-# Exact TradingView Symbols & Exchanges
+# Exact TradingView Symbols & Exchanges (Gold, Crypto, 7 Majors, & JPY Crosses)
 TV_PAIRS = {
     "XAUUSD": ("XAUUSD", "OANDA"),
+    "BTCUSD": ("BTCUSDT", "BINANCE"),
     "EURUSD": ("EURUSD", "OANDA"),
-    "BTCUSD": ("BTCUSDT", "BINANCE")
+    "GBPUSD": ("GBPUSD", "OANDA"),
+    "USDJPY": ("USDJPY", "OANDA"),
+    "USDCHF": ("USDCHF", "OANDA"),
+    "AUDUSD": ("AUDUSD", "OANDA"),
+    "USDCAD": ("USDCAD", "OANDA"),
+    "NZDUSD": ("NZDUSD", "OANDA"),
+    "GBPJPY": ("GBPJPY", "OANDA"),
+    "EURJPY": ("EURJPY", "OANDA"),
+    "AUDJPY": ("AUDJPY", "OANDA"),
+    "CADJPY": ("CADJPY", "OANDA"),
+    "CHFJPY": ("CHFJPY", "OANDA"),
+    "NZDJPY": ("NZDJPY", "OANDA")
 }
 
 TV_INTERVALS = {
@@ -58,7 +70,7 @@ def init_weekly_stats():
             stats["pairs"][p] = {"wins": 0, "losses": 0, "active_trade": None}
     return stats
 
-def format_scoreboard_text(stats):
+def format_scoreboard_text(stats, active_pairs=None):
     myt = pytz.timezone("Asia/Kuala_Lumpur")
     week_num = datetime.now(myt).isocalendar()[1]
     lines = [
@@ -66,7 +78,8 @@ def format_scoreboard_text(stats):
         "────────────────────"
     ]
     tot_w, tot_l = 0, 0
-    for pair in TV_PAIRS:
+    display_pairs = active_pairs if active_pairs else list(TV_PAIRS.keys())
+    for pair in display_pairs:
         p_data = stats["pairs"].get(pair, {"wins": 0, "losses": 0})
         w, l = p_data["wins"], p_data["losses"]
         tot = w + l
@@ -91,6 +104,13 @@ def is_active_session(pair, use_filter):
     if now.weekday() >= 5:
         return False
     return 15 <= now.hour <= 23
+
+def get_decimals(pair):
+    if pair in ("XAUUSD", "BTCUSD"):
+        return 2
+    if pair.endswith("JPY"):
+        return 3
+    return 4
 
 def check_pair(tv, pair, symbol, exchange, tf_str, stats):
     tv_int = TV_INTERVALS.get(tf_str, Interval.in_15_minute)
@@ -192,7 +212,7 @@ def check_pair(tv, pair, symbol, exchange, tf_str, stats):
     else:
         return {"status": "WAIT", "outcome": outcome_msg}
 
-    decimals = 4 if pair == "EURUSD" else 2
+    decimals = get_decimals(pair)
     sl_dist = 1.5 * atr
     if direction == "BUY":
         sl, tp1, tp2, tp3, emoji = price - sl_dist, price + sl_dist, price + 2*sl_dist, price + 3*sl_dist, "🟢"
@@ -288,7 +308,7 @@ if __name__ == "__main__":
             else:
                 print(f"{pair} ({exchange}:{symbol} {tf}): Already alerted {res['direction']}")
 
-    scoreboard_text = format_scoreboard_text(stats)
+    scoreboard_text = format_scoreboard_text(stats, active_pairs)
     with open(SCOREBOARD_TXT, "w") as f:
         f.write(scoreboard_text)
 
