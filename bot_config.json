@@ -1,0 +1,6 @@
+{
+  "bot_active": true,
+  "timeframe": "15m",
+  "pairs": ["XAUUSD", "EURUSD", "BTCUSD"],
+  "session_filter": true
+}
