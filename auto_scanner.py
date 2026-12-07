@@ -5,23 +5,31 @@ import yfinance as yf
 import pandas as pd
 from datetime import datetime
 import pytz
-from google import genai
 
-PAIRS = {
+ALL_PAIRS = {
     "XAUUSD": "GC=F",
     "EURUSD": "EURUSD=X",
     "BTCUSD": "BTC-USD"
 }
 
-TIMEFRAME = "15m"
+CONFIG_FILE = "bot_config.json"
 STATE_FILE = "last_alerts.json"
 
 TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TG_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
-GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 
-def is_active_session(pair):
-    if pair == "BTCUSD":
+def load_json(path, default):
+    if os.path.exists(path):
+        with open(path, "r") as f:
+            return json.load(f)
+    return default
+
+def save_json(path, data):
+    with open(path, "w") as f:
+        json.dump(data, f, indent=2)
+
+def is_active_session(pair, use_filter):
+    if not use_filter or pair == "BTCUSD":
         return True
     myt = pytz.timezone("Asia/Kuala_Lumpur")
     now = datetime.now(myt)
@@ -29,18 +37,9 @@ def is_active_session(pair):
         return False
     return 15 <= now.hour <= 23
 
-def load_state():
-    if os.path.exists(STATE_FILE):
-        with open(STATE_FILE, "r") as f:
-            return json.load(f)
-    return {}
-
-def save_state(state):
-    with open(STATE_FILE, "w") as f:
-        json.dump(state, f)
-
-def check_pair(pair, ticker):
-    df = yf.download(ticker, period="5d", interval=TIMEFRAME, progress=False)
+def check_pair(pair, ticker, timeframe):
+    period = "5d" if timeframe == "15m" else "2mo"
+    df = yf.download(ticker, period=period, interval=timeframe, progress=False)
     if df.empty:
         return None
     if isinstance(df.columns, pd.MultiIndex):
@@ -114,7 +113,7 @@ def check_pair(pair, ticker):
     now_str = datetime.now(myt).strftime("%d %b %Y, %I:%M %p MYT")
 
     msg = (
-        f"{emoji} MERSINGGUN: {direction} {pair} ({TIMEFRAME})\n"
+        f"{emoji} MERSINGGUN: {direction} {pair} ({timeframe})\n"
         f"🎯 Entry: {price:.{decimals}f}\n"
         f"🛑 SL: {sl:.{decimals}f}\n"
         f"✅ TP1: {tp1:.{decimals}f}\n"
@@ -123,42 +122,42 @@ def check_pair(pair, ticker):
         f"📊 VIDYA Delta: {d_pct:+.1f}%\n"
         f"🕒 {now_str}"
     )
-
-    if GEMINI_KEY:
-        try:
-            client = genai.Client(api_key=GEMINI_KEY)
-            prompt = f"In 2 short sentences, give risk/pullback advice for {direction} {pair} ({TIMEFRAME}) at {price:.{decimals}f} with VIDYA Delta {d_pct:+.1f}%."
-            resp = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-            msg += f"\n\n🤖 AI Note: {resp.text.strip()}"
-        except Exception:
-            pass
-
     return {"direction": direction, "message": msg}
 
 def send_telegram(text):
     if not TG_TOKEN or not TG_CHAT_ID:
-        print("Missing Telegram credentials")
         return
     base = "https://" + "api.telegram.org" + "/bot"
     url = base + TG_TOKEN + "/sendMessage"
-    resp = requests.post(url, json={"chat_id": TG_CHAT_ID, "text": text})
-    print("Telegram response:", resp.status_code, resp.text)
+    requests.post(url, json={"chat_id": TG_CHAT_ID, "text": text})
 
 if __name__ == "__main__":
-    state = load_state()
-    for pair, ticker in PAIRS.items():
-        if not is_active_session(pair):
-            print(f"Skipping {pair} (outside active session)")
+    cfg = load_json(CONFIG_FILE, {"bot_active": True, "timeframe": "15m", "pairs": ["XAUUSD", "EURUSD", "BTCUSD"], "session_filter": True})
+    if not cfg.get("bot_active", True):
+        print("⏸️ Mersinggun is PAUSED via Remote Control App.")
+        exit(0)
+
+    tf = cfg.get("timeframe", "15m")
+    active_pairs = cfg.get("pairs", ["XAUUSD", "EURUSD", "BTCUSD"])
+    use_filter = cfg.get("session_filter", True)
+    state = load_json(STATE_FILE, {})
+
+    for pair in active_pairs:
+        ticker = ALL_PAIRS.get(pair)
+        if not ticker:
             continue
-        res = check_pair(pair, ticker)
+        if not is_active_session(pair, use_filter):
+            print(f"Skipping {pair} (outside active MYT session)")
+            continue
+        res = check_pair(pair, ticker, tf)
         if res == "WAIT" or res is None:
             state[pair] = "WAIT"
-            print(f"{pair}: No setup")
+            print(f"{pair} ({tf}): No setup")
         elif isinstance(res, dict):
             if state.get(pair) != res["direction"]:
                 send_telegram(res["message"])
                 state[pair] = res["direction"]
-                print(f"{pair}: Sent {res['direction']} alert!")
+                print(f"{pair} ({tf}): Sent {res['direction']} alert!")
             else:
-                print(f"{pair}: Already alerted {res['direction']}")
-    save_state(state)
+                print(f"{pair} ({tf}): Already alerted {res['direction']}")
+    save_json(STATE_FILE, state)
