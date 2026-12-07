@@ -10,7 +10,7 @@ st.caption("Control your 15-Minute Telegram Auto-Scanner from anywhere")
 GH_USER = "mersinggun-bot"
 GH_REPO = "mersinggun"
 GH_TOKEN = st.secrets.get("GITHUB_TOKEN", "")
-API_BASE = "https://" + "api.github.com" + f"/repos/{GH_USER}/{GH_REPO}"
+API_BASE = "https://" + "https://github.com" + f"/repos/{GH_USER}/{GH_REPO}"
 
 HEADERS = {
     "Authorization": f"token {GH_TOKEN}",
@@ -49,6 +49,7 @@ if cfg is None:
     st.error("Could not load bot_config.json. Check your GITHUB_TOKEN or repo name.")
     st.stop()
 
+# 1. Master Power & Schedule
 st.subheader("⚙️ Live Bot Controls")
 bot_active = st.toggle("🟢 Auto-Scanner ON / OFF (Pause during big news)", value=cfg.get("bot_active", True))
 
@@ -60,11 +61,25 @@ with col1:
 with col2:
     session_filter = st.checkbox("MYT Session Filter (3PM–12AM only)", value=cfg.get("session_filter", True))
 
-active_pairs = st.multiselect(
-    "Active Pairs to Scan",
-    options=["XAUUSD", "EURUSD", "BTCUSD"],
-    default=cfg.get("pairs", ["XAUUSD", "EURUSD", "BTCUSD"])
-)
+# 2. Individual Pair Toggles (1-Tap Per Pair)
+st.markdown("**📊 Active Pairs (Tap to Toggle)**")
+saved_pairs = cfg.get("pairs", ["XAUUSD", "EURUSD", "BTCUSD"])
+
+p1, p2, p3 = st.columns(3)
+with p1:
+    on_xau = st.toggle("XAUUSD", value=("XAUUSD" in saved_pairs))
+with p2:
+    on_eur = st.toggle("EURUSD", value=("EURUSD" in saved_pairs))
+with p3:
+    on_btc = st.toggle("BTCUSD", value=("BTCUSD" in saved_pairs))
+
+active_pairs = []
+if on_xau:
+    active_pairs.append("XAUUSD")
+if on_eur:
+    active_pairs.append("EURUSD")
+if on_btc:
+    active_pairs.append("BTCUSD")
 
 if st.button("💾 Save Settings to Bot", use_container_width=True, type="primary"):
     new_cfg = {
@@ -80,6 +95,7 @@ if st.button("💾 Save Settings to Bot", use_container_width=True, type="primar
 
 st.divider()
 
+# 3. Live Alert Memory & Manual Triggers
 st.subheader("📡 Current Alert Memory")
 if state:
     cols = st.columns(len(state))
