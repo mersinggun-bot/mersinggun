@@ -1,119 +1,127 @@
-import streamlit as st
-import requests
-import base64
+import os
 import json
+from datetime import datetime
+import pytz
+import streamlit as st
 
-st.set_page_config(page_title="Mersinggun Remote", page_icon="🎯", layout="centered")
-st.title("🎯 Mersinggun Remote")
-st.caption("Control your 15-Minute Telegram Auto-Scanner from anywhere")
+CONFIG_FILE = "bot_config.json"
+STATS_FILE = "weekly_stats.json"
+TV_PAIRS = ["XAUUSD", "EURUSD", "BTCUSD"]
 
-GH_USER = "mersinggun-bot"
-GH_REPO = "mersinggun"
-GH_TOKEN = st.secrets.get("GITHUB_TOKEN", "")
-API_BASE = "https://" + "api." + "github.com" + f"/repos/{GH_USER}/{GH_REPO}"
+st.set_page_config(page_title="Mersinggun Control & Scoreboard", page_icon="📊")
 
-HEADERS = {
-    "Authorization": f"token {GH_TOKEN}",
-    "Accept": "application/vnd.github.v3+json"
-}
+def load_json(path, default):
+    if os.path.exists(path):
+        with open(path, "r") as f:
+            return json.load(f)
+    return default
 
-def read_github_file(filename):
-    url = f"{API_BASE}/contents/{filename}"
-    r = requests.get(url, headers=HEADERS)
-    if r.status_code == 200:
-        data = r.json()
-        content = json.loads(base64.b64decode(data["content"]).decode("utf-8"))
-        return content, data["sha"]
-    return None, None
+def save_json(path, data):
+    with open(path, "w") as f:
+        json.dump(data, f, indent=2)
 
-def update_github_file(filename, new_data, sha, commit_msg):
-    url = f"{API_BASE}/contents/{filename}"
-    encoded = base64.b64encode(json.dumps(new_data, indent=2).encode("utf-8")).decode("utf-8")
-    payload = {"message": commit_msg, "content": encoded, "sha": sha}
-    r = requests.put(url, headers=HEADERS, json=payload)
-    return r.status_code == 200
+def get_current_week_id():
+    myt = pytz.timezone("Asia/Kuala_Lumpur")
+    iso = datetime.now(myt).isocalendar()
+    return f"{iso[0]}-W{iso[1]:02d}"
 
-def trigger_now():
-    url = f"{API_BASE}/actions/workflows/scanner.yml/dispatches"
-    r = requests.post(url, headers=HEADERS, json={"ref": "main"})
-    return r.status_code == 204
-
-if not GH_TOKEN:
-    st.error("⚠️ Add `GITHUB_TOKEN` in Streamlit Secrets to unlock remote control.")
-    st.stop()
-
-cfg, cfg_sha = read_github_file("bot_config.json")
-state, state_sha = read_github_file("last_alerts.json")
-
-if cfg is None:
-    st.error("Could not load bot_config.json. Check your GITHUB_TOKEN or repo name.")
-    st.stop()
-
-# 1. Master Power & Schedule
-st.subheader("⚙️ Live Bot Controls")
-bot_active = st.toggle("🟢 Auto-Scanner ON / OFF (Pause during big news)", value=cfg.get("bot_active", True))
-
-col1, col2 = st.columns(2)
-with col1:
-    tf_options = ["15m", "1h", "4h"]
-    curr_tf = cfg.get("timeframe", "15m")
-    timeframe = st.selectbox("Scan Timeframe", tf_options, index=tf_options.index(curr_tf) if curr_tf in tf_options else 0)
-with col2:
-    session_filter = st.checkbox("MYT Session Filter (3PM–12AM only)", value=cfg.get("session_filter", True))
-
-# 2. Individual Pair Toggles (1-Tap Per Pair)
-st.markdown("**📊 Active Pairs (Tap to Toggle)**")
-saved_pairs = cfg.get("pairs", ["XAUUSD", "EURUSD", "BTCUSD"])
-
-p1, p2, p3 = st.columns(3)
-with p1:
-    on_xau = st.toggle("XAUUSD", value=("XAUUSD" in saved_pairs))
-with p2:
-    on_eur = st.toggle("EURUSD", value=("EURUSD" in saved_pairs))
-with p3:
-    on_btc = st.toggle("BTCUSD", value=("BTCUSD" in saved_pairs))
-
-active_pairs = []
-if on_xau:
-    active_pairs.append("XAUUSD")
-if on_eur:
-    active_pairs.append("EURUSD")
-if on_btc:
-    active_pairs.append("BTCUSD")
-
-if st.button("💾 Save Settings to Bot", use_container_width=True, type="primary"):
-    new_cfg = {
-        "bot_active": bot_active,
-        "timeframe": timeframe,
-        "pairs": active_pairs,
-        "session_filter": session_filter
+def get_stats():
+    week_id = get_current_week_id()
+    default_stats = {
+        "week_id": week_id,
+        "last_sent_week": "",
+        "pairs": {p: {"wins": 0, "losses": 0, "active_trade": None} for p in TV_PAIRS}
     }
-    if update_github_file("bot_config.json", new_cfg, cfg_sha, "Update bot settings from phone"):
-        st.success("✅ Saved! Your background bot will use these settings on its next scan.")
-    else:
-        st.error("❌ Failed to save settings. Check GITHUB_TOKEN.")
+    stats = load_json(STATS_FILE, default_stats)
+    if stats.get("week_id") != week_id:
+        stats = default_stats
+    for p in TV_PAIRS:
+        if p not in stats["pairs"]:
+            stats["pairs"][p] = {"wins": 0, "losses": 0, "active_trade": None}
+    return stats
 
+def format_scoreboard_text(stats):
+    myt = pytz.timezone("Asia/Kuala_Lumpur")
+    week_num = datetime.now(myt).isocalendar()[1]
+    lines = [
+        f"📊 MERSINGGUN WEEK {week_num} SCOREBOARD",
+        "────────────────────"
+    ]
+    tot_w, tot_l = 0, 0
+    for pair in TV_PAIRS:
+        p_data = stats["pairs"].get(pair, {"wins": 0, "losses": 0})
+        w, l = p_data["wins"], p_data["losses"]
+        tot = w + l
+        rate = round((w / tot) * 100) if tot > 0 else 0
+        tot_w += w
+        tot_l += l
+        lines.append(f"• {pair}: {w}W - {l}L ({rate}%)")
+
+    overall_tot = tot_w + tot_l
+    overall_rate = round((tot_w / overall_tot) * 100) if overall_tot > 0 else 0
+    lines.extend([
+        "────────────────────",
+        f"🏆 TOTAL: {tot_w}W - {tot_l}L ({overall_rate}%)"
+    ])
+    return "\n".join(lines)
+
+st.title("🎯 Mersinggun Bot Control")
+
+# --- Bot Remote Control ---
+cfg = load_json(CONFIG_FILE, {
+    "bot_active": True,
+    "timeframe": "15m",
+    "pairs": TV_PAIRS,
+    "session_filter": True
+})
+
+with st.expander("⚙️ Scanner Settings", expanded=False):
+    bot_active = st.toggle("Bot Active", value=cfg.get("bot_active", True))
+    timeframe = st.selectbox("Timeframe", ["15m", "1h", "4h"], index=["15m", "1h", "4h"].index(cfg.get("timeframe", "15m")))
+    selected_pairs = st.multiselect("Active Pairs", TV_PAIRS, default=cfg.get("pairs", TV_PAIRS))
+    session_filter = st.toggle("MYT Session Filter (3 PM - 11 PM)", value=cfg.get("session_filter", True))
+
+    if st.button("Save Settings"):
+        save_json(CONFIG_FILE, {
+            "bot_active": bot_active,
+            "timeframe": timeframe,
+            "pairs": selected_pairs,
+            "session_filter": session_filter
+        })
+        st.success("Settings saved to bot_config.json!")
+
+# --- Weekly Scoreboard ---
 st.divider()
+st.subheader("🏆 Weekly Pair Scoreboard")
 
-# 3. Live Alert Memory & Manual Triggers
-st.subheader("📡 Current Alert Memory")
-if state:
-    cols = st.columns(len(state))
-    for idx, (p, s) in enumerate(state.items()):
-        cols[idx].metric(p, s)
-else:
-    st.info("No active alerts recorded yet.")
+stats = get_stats()
+cols = st.columns(len(TV_PAIRS))
 
-c1, c2 = st.columns(2)
-with c1:
-    if st.button("⚡ Scan Now (Force Run)", use_container_width=True):
-        if trigger_now():
-            st.success("🚀 Scan triggered! Check Telegram in ~25 seconds.")
-        else:
-            st.error("❌ Could not trigger scan.")
-with c2:
-    if st.button("🔄 Reset Alert Memory", use_container_width=True):
-        if state_sha and update_github_file("last_alerts.json", {}, state_sha, "Reset alert memory"):
-            st.success("🧹 Memory cleared! Bot can re-alert active setups.")
-        else:
-            st.info("Memory is already clean.")
+for idx, pair in enumerate(TV_PAIRS):
+    p_data = stats["pairs"][pair]
+    w, l = p_data["wins"], p_data["losses"]
+    tot = w + l
+    rate = round((w / tot) * 100) if tot > 0 else 0
+    with cols[idx]:
+        st.metric(label=pair, value=f"{w}W - {l}L", delta=f"{rate}% Win Rate")
+
+st.markdown("**Copy Scoreboard Text** *(click the copy icon in the top-right of the box below)*:")
+scoreboard_text = format_scoreboard_text(stats)
+st.code(scoreboard_text, language="text")
+
+# --- Manual Adjustment / Reset ---
+with st.expander("🛠️ Manual W/L Adjustment"):
+    adj_pair = st.selectbox("Select Pair", TV_PAIRS)
+    c1, c2, c3 = st.columns(3)
+    if c1.button("+1 Win"):
+        stats["pairs"][adj_pair]["wins"] += 1
+        save_json(STATS_FILE, stats)
+        st.rerun()
+    if c2.button("+1 Loss"):
+        stats["pairs"][adj_pair]["losses"] += 1
+        save_json(STATS_FILE, stats)
+        st.rerun()
+    if c3.button("Reset Pair"):
+        stats["pairs"][adj_pair] = {"wins": 0, "losses": 0, "active_trade": None}
+        save_json(STATS_FILE, stats)
+        st.rerun()
