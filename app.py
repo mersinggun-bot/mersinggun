@@ -8,7 +8,7 @@ CONFIG_FILE = "bot_config.json"
 STATS_FILE = "weekly_stats.json"
 PAIRS = ["XAUUSD", "EURUSD", "BTCUSD"]
 
-st.set_page_config(page_title="Mersinggun Control & Scoreboard", page_icon="📊", layout="centered")
+st.set_page_config(page_title="Mersinggun Bot Remote", page_icon="📊", layout="centered")
 
 def load_json(path, default):
     if os.path.exists(path):
@@ -25,21 +25,6 @@ def get_current_week_id():
     iso = datetime.now(myt).isocalendar()
     return f"{iso[0]}-W{iso[1]:02d}"
 
-def load_stats():
-    week_id = get_current_week_id()
-    default_stats = {
-        "week_id": week_id,
-        "last_sent_week": "",
-        "pairs": {p: {"wins": 0, "losses": 0, "active_trade": None} for p in PAIRS}
-    }
-    stats = load_json(STATS_FILE, default_stats)
-    if stats.get("week_id") != week_id:
-        stats = default_stats
-    for p in PAIRS:
-        if p not in stats["pairs"]:
-            stats["pairs"][p] = {"wins": 0, "losses": 0, "active_trade": None}
-    return stats
-
 def format_scoreboard_text(stats):
     myt = pytz.timezone("Asia/Kuala_Lumpur")
     week_num = datetime.now(myt).isocalendar()[1]
@@ -49,8 +34,8 @@ def format_scoreboard_text(stats):
     ]
     tot_w, tot_l = 0, 0
     for pair in PAIRS:
-        p_data = stats["pairs"].get(pair, {"wins": 0, "losses": 0})
-        w, l = p_data["wins"], p_data["losses"]
+        p_data = stats.get("pairs", {}).get(pair, {"wins": 0, "losses": 0})
+        w, l = p_data.get("wins", 0), p_data.get("losses", 0)
         tot = w + l
         rate = round((w / tot) * 100) if tot > 0 else 0
         tot_w += w
@@ -65,9 +50,9 @@ def format_scoreboard_text(stats):
     ])
     return "\n".join(lines)
 
-st.title("🤖 Mersinggun Remote Control")
+st.title("📡 Mersinggun Remote Control")
 
-# --- Bot Configuration ---
+# --- 1. BOT CONFIGURATION (WITH PAIR TICK CHECKBOXES) ---
 cfg = load_json(CONFIG_FILE, {
     "bot_active": True,
     "timeframe": "15m",
@@ -75,36 +60,58 @@ cfg = load_json(CONFIG_FILE, {
     "session_filter": True
 })
 
-with st.expander("⚙️ Scanner Settings", expanded=False):
-    bot_active = st.toggle("Bot Active", value=cfg.get("bot_active", True))
-    timeframe = st.selectbox("Timeframe", ["15m", "1h", "4h"], index=["15m", "1h", "4h"].index(cfg.get("timeframe", "15m")))
-    selected_pairs = st.multiselect("Active Pairs", PAIRS, default=cfg.get("pairs", PAIRS))
-    session_filter = st.toggle("MYT Session Filter (3 PM - 11 PM)", value=cfg.get("session_filter", True))
+st.subheader("⚙️ Scanner Settings")
+bot_active = st.toggle("Bot Active", value=cfg.get("bot_active", True))
+timeframe = st.selectbox("Timeframe", ["15m", "1h", "4h"], index=["15m", "1h", "4h"].index(cfg.get("timeframe", "15m")))
+session_filter = st.checkbox("Active MYT Session Filter (3 PM - 11 PM, Mon-Fri)", value=cfg.get("session_filter", True))
 
-    if st.button("Save Settings"):
-        cfg.update({
-            "bot_active": bot_active,
-            "timeframe": timeframe,
-            "pairs": selected_pairs,
-            "session_filter": session_filter
-        })
-        save_json(CONFIG_FILE, cfg)
-        st.success("Settings saved!")
+st.write("**Active Pairs to Scan:**")
+col1, col2, col3 = st.columns(3)
+current_pairs = cfg.get("pairs", ["XAUUSD", "EURUSD", "BTCUSD"])
+
+with col1:
+    tick_xau = st.checkbox("XAUUSD", value="XAUUSD" in current_pairs)
+with col2:
+    tick_eur = st.checkbox("EURUSD", value="EURUSD" in current_pairs)
+with col3:
+    tick_btc = st.checkbox("BTCUSD", value="BTCUSD" in current_pairs)
+
+selected_pairs = []
+if tick_xau:
+    selected_pairs.append("XAUUSD")
+if tick_eur:
+    selected_pairs.append("EURUSD")
+if tick_btc:
+    selected_pairs.append("BTCUSD")
+
+if st.button("💾 Save Settings", type="primary"):
+    cfg["bot_active"] = bot_active
+    cfg["timeframe"] = timeframe
+    cfg["pairs"] = selected_pairs
+    cfg["session_filter"] = session_filter
+    save_json(CONFIG_FILE, cfg)
+    st.success("Settings saved!")
 
 st.divider()
 
-# --- Weekly Pair Scoreboard ---
-st.subheader("📊 Weekly Pair Scoreboard")
-stats = load_stats()
+# --- 2. WEEKLY PAIR SCOREBOARD (AUTO-TRACKED) ---
+st.subheader("🏆 Weekly Pair Scoreboard")
 
-cols = st.columns(len(PAIRS))
+default_stats = {
+    "week_id": get_current_week_id(),
+    "pairs": {p: {"wins": 0, "losses": 0, "active_trade": None} for p in PAIRS}
+}
+stats = load_json(STATS_FILE, default_stats)
+
+m_cols = st.columns(3)
 for idx, pair in enumerate(PAIRS):
-    p_data = stats["pairs"][pair]
-    w, l = p_data["wins"], p_data["losses"]
+    p_data = stats.get("pairs", {}).get(pair, {"wins": 0, "losses": 0})
+    w, l = p_data.get("wins", 0), p_data.get("losses", 0)
     tot = w + l
     rate = round((w / tot) * 100) if tot > 0 else 0
-    cols[idx].metric(label=pair, value=f"{w}W - {l}L", delta=f"{rate}% Win Rate")
+    with m_cols[idx]:
+        st.metric(label=pair, value=f"{w}W - {l}L", delta=f"{rate}% Win Rate")
 
-st.markdown("**Copy Text Scoreboard** *(click the copy icon in the top-right corner)*:")
+st.caption("Click the copy icon in the top-right corner of the box below to copy the scoreboard:")
 scoreboard_text = format_scoreboard_text(stats)
-st.code(scoreboard_text, language="markdown")
+st.code(scoreboard_text, language=None)
