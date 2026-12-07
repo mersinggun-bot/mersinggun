@@ -1,4 +1,4 @@
-name: Mersinggun 15-Min Auto Scanner
+name: Mersinggun Auto Scanner
 
 on:
   schedule:
@@ -12,7 +12,7 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repo
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -22,8 +22,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install pandas requests pytz
-          pip install --upgrade --no-cache-dir git+https://github.com
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
       - name: Run Auto Scanner
         env:
@@ -31,10 +31,9 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python auto_scanner.py
 
-      - name: Save alert memory
+      - name: Commit updated state and weekly stats
         run: |
-          git config user.name "Mersinggun Bot"
-          git config user.email "bot@https://github.com"
-          git add last_alerts.json || true
-          git commit -m "Update alert state" || exit 0
-          git push
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add last_alerts.json weekly_stats.json scoreboard.txt
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update alerts and weekly scoreboard" && git push)
