@@ -1,15 +1,22 @@
 import os
 import json
 import requests
-import yfinance as yf
 import pandas as pd
 from datetime import datetime
 import pytz
+from tvDatafeed import TvDatafeed, Interval
 
-ALL_PAIRS = {
-    "XAUUSD": "GC=F",
-    "EURUSD": "EURUSD=X",
-    "BTCUSD": "BTC-USD"
+# Exact TradingView Symbols & Exchanges
+TV_PAIRS = {
+    "XAUUSD": ("XAUUSD", "OANDA"),
+    "EURUSD": ("EURUSD", "OANDA"),
+    "BTCUSD": ("BTCUSDT", "BINANCE")
+}
+
+TV_INTERVALS = {
+    "15m": Interval.in_15_minute,
+    "1h": Interval.in_1_hour,
+    "4h": Interval.in_4_hour
 }
 
 CONFIG_FILE = "bot_config.json"
@@ -37,14 +44,22 @@ def is_active_session(pair, use_filter):
         return False
     return 15 <= now.hour <= 23
 
-def check_pair(pair, ticker, timeframe):
-    period = "5d" if timeframe == "15m" else "2mo"
-    df = yf.download(ticker, period=period, interval=timeframe, progress=False)
-    if df.empty:
+def check_pair(tv, pair, symbol, exchange, tf_str):
+    tv_int = TV_INTERVALS.get(tf_str, Interval.in_15_minute)
+    df = tv.get_hist(symbol=symbol, exchange=exchange, interval=tv_int, n_bars=250)
+    if df is None or df.empty:
         return None
-    if isinstance(df.columns, pd.MultiIndex):
-        df.columns = df.columns.get_level_values(0)
 
+    # Rename columns to match standard OHLCV format
+    df = df.rename(columns={
+        "open": "Open",
+        "high": "High",
+        "low": "Low",
+        "close": "Close",
+        "volume": "Volume"
+    })
+
+    # ATR (14)
     tr = pd.concat([
         df['High'] - df['Low'],
         (df['High'] - df['Close'].shift()).abs(),
@@ -52,6 +67,7 @@ def check_pair(pair, ticker, timeframe):
     ], axis=1).max(axis=1)
     df['ATR'] = tr.rolling(14).mean()
 
+    # Volumatic VIDYA + Delta %
     length, mom_len = 10, 14
     mom = df['Close'].diff()
     pos_mom = mom.where(mom > 0, 0).rolling(mom_len).sum()
@@ -113,7 +129,8 @@ def check_pair(pair, ticker, timeframe):
     now_str = datetime.now(myt).strftime("%d %b %Y, %I:%M %p MYT")
 
     msg = (
-        f"{emoji} MERSINGGUN: {direction} {pair} ({timeframe})\n"
+        f"{emoji} MERSINGGUN: {direction} {pair} ({tf_str})\n"
+        f"📡 Chart: {exchange}:{symbol}\n"
         f"🎯 Entry: {price:.{decimals}f}\n"
         f"🛑 SL: {sl:.{decimals}f}\n"
         f"✅ TP1: {tp1:.{decimals}f}\n"
@@ -127,7 +144,7 @@ def check_pair(pair, ticker, timeframe):
 def send_telegram(text):
     if not TG_TOKEN or not TG_CHAT_ID:
         return
-    base = "https://" + "api.telegram.org" + "/bot"
+    base = "https://" + "api." + "telegram.org" + "/bot"
     url = base + TG_TOKEN + "/sendMessage"
     requests.post(url, json={"chat_id": TG_CHAT_ID, "text": text})
 
@@ -142,22 +159,26 @@ if __name__ == "__main__":
     use_filter = cfg.get("session_filter", True)
     state = load_json(STATE_FILE, {})
 
+    # Connect to TradingView (no login needed for public OANDA/BINANCE feeds)
+    tv = TvDatafeed()
+
     for pair in active_pairs:
-        ticker = ALL_PAIRS.get(pair)
-        if not ticker:
+        info = TV_PAIRS.get(pair)
+        if not info:
             continue
+        symbol, exchange = info
         if not is_active_session(pair, use_filter):
             print(f"Skipping {pair} (outside active MYT session)")
             continue
-        res = check_pair(pair, ticker, tf)
+        res = check_pair(tv, pair, symbol, exchange, tf)
         if res == "WAIT" or res is None:
             state[pair] = "WAIT"
-            print(f"{pair} ({tf}): No setup")
+            print(f"{pair} ({exchange}:{symbol} {tf}): No setup")
         elif isinstance(res, dict):
             if state.get(pair) != res["direction"]:
                 send_telegram(res["message"])
                 state[pair] = res["direction"]
-                print(f"{pair} ({tf}): Sent {res['direction']} alert!")
+                print(f"{pair} ({exchange}:{symbol} {tf}): Sent {res['direction']} alert!")
             else:
-                print(f"{pair} ({tf}): Already alerted {res['direction']}")
+                print(f"{pair} ({exchange}:{symbol} {tf}): Already alerted {res['direction']}")
     save_json(STATE_FILE, state)
