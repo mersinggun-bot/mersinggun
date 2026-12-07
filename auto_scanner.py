@@ -21,6 +21,8 @@ TV_INTERVALS = {
 
 CONFIG_FILE = "bot_config.json"
 STATE_FILE = "last_alerts.json"
+STATS_FILE = "weekly_stats.json"
+SCOREBOARD_TXT = "scoreboard.txt"
 
 TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TG_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
@@ -35,6 +37,52 @@ def save_json(path, data):
     with open(path, "w") as f:
         json.dump(data, f, indent=2)
 
+def get_current_week_id():
+    myt = pytz.timezone("Asia/Kuala_Lumpur")
+    iso = datetime.now(myt).isocalendar()
+    return f"{iso[0]}-W{iso[1]:02d}"
+
+def init_weekly_stats():
+    week_id = get_current_week_id()
+    default_stats = {
+        "week_id": week_id,
+        "last_sent_week": "",
+        "pairs": {p: {"wins": 0, "losses": 0, "active_trade": None} for p in TV_PAIRS}
+    }
+    stats = load_json(STATS_FILE, default_stats)
+    # Auto-reset scoreboard on a new week
+    if stats.get("week_id") != week_id:
+        stats = default_stats
+    for p in TV_PAIRS:
+        if p not in stats["pairs"]:
+            stats["pairs"][p] = {"wins": 0, "losses": 0, "active_trade": None}
+    return stats
+
+def format_scoreboard_text(stats):
+    myt = pytz.timezone("Asia/Kuala_Lumpur")
+    week_num = datetime.now(myt).isocalendar()[1]
+    lines = [
+        f"📊 MERSINGGUN WEEK {week_num} SCOREBOARD",
+        "────────────────────"
+    ]
+    tot_w, tot_l = 0, 0
+    for pair in TV_PAIRS:
+        p_data = stats["pairs"].get(pair, {"wins": 0, "losses": 0})
+        w, l = p_data["wins"], p_data["losses"]
+        tot = w + l
+        rate = round((w / tot) * 100) if tot > 0 else 0
+        tot_w += w
+        tot_l += l
+        lines.append(f"• {pair}: {w}W - {l}L ({rate}%)")
+
+    overall_tot = tot_w + tot_l
+    overall_rate = round((tot_w / overall_tot) * 100) if overall_tot > 0 else 0
+    lines.extend([
+        "────────────────────",
+        f"🏆 TOTAL: {tot_w}W - {tot_l}L ({overall_rate}%)"
+    ])
+    return "\n".join(lines)
+
 def is_active_session(pair, use_filter):
     if not use_filter or pair == "BTCUSD":
         return True
@@ -44,13 +92,12 @@ def is_active_session(pair, use_filter):
         return False
     return 15 <= now.hour <= 23
 
-def check_pair(tv, pair, symbol, exchange, tf_str):
+def check_pair(tv, pair, symbol, exchange, tf_str, stats):
     tv_int = TV_INTERVALS.get(tf_str, Interval.in_15_minute)
     df = tv.get_hist(symbol=symbol, exchange=exchange, interval=tv_int, n_bars=250)
     if df is None or df.empty:
         return None
 
-    # Rename columns to match standard OHLCV format
     df = df.rename(columns={
         "open": "Open",
         "high": "High",
@@ -58,6 +105,33 @@ def check_pair(tv, pair, symbol, exchange, tf_str):
         "close": "Close",
         "volume": "Volume"
     })
+
+    # Check if an open trade hit TP1 (Win) or SL (Loss)
+    p_stats = stats["pairs"][pair]
+    active = p_stats.get("active_trade")
+    latest_high = float(df['High'].iloc[-1])
+    latest_low = float(df['Low'].iloc[-1])
+    outcome_msg = None
+
+    if active:
+        if active["direction"] == "BUY":
+            if latest_high >= active["tp1"]:
+                p_stats["wins"] += 1
+                p_stats["active_trade"] = None
+                outcome_msg = f"✅ WIN ({pair} BUY hit TP1 @ {active['tp1']})"
+            elif latest_low <= active["sl"]:
+                p_stats["losses"] += 1
+                p_stats["active_trade"] = None
+                outcome_msg = f"❌ LOSS ({pair} BUY hit SL @ {active['sl']})"
+        elif active["direction"] == "SELL":
+            if latest_low <= active["tp1"]:
+                p_stats["wins"] += 1
+                p_stats["active_trade"] = None
+                outcome_msg = f"✅ WIN ({pair} SELL hit TP1 @ {active['tp1']})"
+            elif latest_high >= active["sl"]:
+                p_stats["losses"] += 1
+                p_stats["active_trade"] = None
+                outcome_msg = f"❌ LOSS ({pair} SELL hit SL @ {active['sl']})"
 
     # ATR (14)
     tr = pd.concat([
@@ -116,7 +190,7 @@ def check_pair(tv, pair, symbol, exchange, tf_str):
     elif v_trend == -1 and d_pct <= -30.0:
         direction = "SELL"
     else:
-        return "WAIT"
+        return {"status": "WAIT", "outcome": outcome_msg}
 
     decimals = 4 if pair == "EURUSD" else 2
     sl_dist = 1.5 * atr
@@ -139,14 +213,35 @@ def check_pair(tv, pair, symbol, exchange, tf_str):
         f"📊 VIDYA Delta: {d_pct:+.1f}%\n"
         f"🕒 {now_str}"
     )
-    return {"direction": direction, "message": msg}
+    return {
+        "status": "SIGNAL",
+        "direction": direction,
+        "message": msg,
+        "outcome": outcome_msg,
+        "trade_levels": {
+            "direction": direction,
+            "entry": round(price, decimals),
+            "sl": round(sl, decimals),
+            "tp1": round(tp1, decimals)
+        }
+    }
 
-def send_telegram(text):
+def send_telegram(text, with_copy_button=False):
     if not TG_TOKEN or not TG_CHAT_ID:
         return
     base = "https://" + "api." + "telegram.org" + "/bot"
     url = base + TG_TOKEN + "/sendMessage"
-    requests.post(url, json={"chat_id": TG_CHAT_ID, "text": text})
+    payload = {"chat_id": TG_CHAT_ID, "text": text}
+    if with_copy_button:
+        payload["reply_markup"] = {
+            "inline_keyboard": [[
+                {
+                    "text": "📋 Copy Scoreboard",
+                    "copy_text": {"text": text}
+                }
+            ]]
+        }
+    requests.post(url, json=payload)
 
 if __name__ == "__main__":
     cfg = load_json(CONFIG_FILE, {"bot_active": True, "timeframe": "15m", "pairs": ["XAUUSD", "EURUSD", "BTCUSD"], "session_filter": True})
@@ -158,8 +253,9 @@ if __name__ == "__main__":
     active_pairs = cfg.get("pairs", ["XAUUSD", "EURUSD", "BTCUSD"])
     use_filter = cfg.get("session_filter", True)
     state = load_json(STATE_FILE, {})
+    stats = init_weekly_stats()
+    scoreboard_updated = False
 
-    # Connect to TradingView (no login needed for public OANDA/BINANCE feeds)
     tv = TvDatafeed()
 
     for pair in active_pairs:
@@ -170,15 +266,34 @@ if __name__ == "__main__":
         if not is_active_session(pair, use_filter):
             print(f"Skipping {pair} (outside active MYT session)")
             continue
-        res = check_pair(tv, pair, symbol, exchange, tf)
-        if res == "WAIT" or res is None:
+        res = check_pair(tv, pair, symbol, exchange, tf, stats)
+        if res is None:
+            state[pair] = "WAIT"
+            print(f"{pair} ({exchange}:{symbol} {tf}): No data")
+            continue
+
+        if res.get("outcome"):
+            scoreboard_updated = True
+            print(res["outcome"])
+
+        if res["status"] == "WAIT":
             state[pair] = "WAIT"
             print(f"{pair} ({exchange}:{symbol} {tf}): No setup")
-        elif isinstance(res, dict):
+        elif res["status"] == "SIGNAL":
             if state.get(pair) != res["direction"]:
                 send_telegram(res["message"])
                 state[pair] = res["direction"]
+                stats["pairs"][pair]["active_trade"] = res["trade_levels"]
                 print(f"{pair} ({exchange}:{symbol} {tf}): Sent {res['direction']} alert!")
             else:
                 print(f"{pair} ({exchange}:{symbol} {tf}): Already alerted {res['direction']}")
+
+    scoreboard_text = format_scoreboard_text(stats)
+    with open(SCOREBOARD_TXT, "w") as f:
+        f.write(scoreboard_text)
+
+    if scoreboard_updated:
+        send_telegram(scoreboard_text, with_copy_button=True)
+
     save_json(STATE_FILE, state)
+    save_json(STATS_FILE, stats)
