@@ -3,8 +3,11 @@
   "timeframe": "15m",
   "pairs": [
     "XAUUSD",
+    "BTCUSD",
+    "ETHUSD",
     "EURUSD",
-    "BTCUSD"
+    "GBPJPY",
+    "EURJPY"
   ],
-  "session_filter": true
+  "session_filter": false
 }
