@@ -9,7 +9,11 @@
     "GBPUSD",
     "USDJPY",
     "GBPJPY",
-    "EURJPY"
+    "EURJPY",
+    "AUDJPY",
+    "CADJPY",
+    "CHFJPY",
+    "NZDJPY"
   ],
   "session_filter": false
 }
