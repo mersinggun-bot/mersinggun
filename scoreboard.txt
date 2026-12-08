@@ -1,7 +1,7 @@
 MERSINGGUN WEEK 50 SCOREBOARD (ALL 19 PAIRS)
 ----------------------------------------
 - XAUUSD [VDY]: 0W - 0L (0%)
-- BTCUSD [VDY]: 0W - 0L (0%)
+- BTCUSD [VDY]: 0W - 1L (0%)
 - ETHUSD [VDY]: 0W - 0L (0%)
 - SOLUSD [SQZ]: 0W - 0L (0%)
 - XRPUSD [SQZ]: 0W - 0L (0%)
@@ -20,4 +20,4 @@ MERSINGGUN WEEK 50 SCOREBOARD (ALL 19 PAIRS)
 - CHFJPY [SQZ]: 0W - 0L (0%)
 - NZDJPY [SQZ]: 0W - 0L (0%)
 ----------------------------------------
-TOTAL: 0W - 0L (0%)
+TOTAL: 0W - 1L (0%)

@@ -4,5 +4,7 @@
   "EURUSD": "WAIT",
   "ETHUSD": "WAIT",
   "GBPJPY": "WAIT",
-  "EURJPY": "WAIT"
+  "EURJPY": "WAIT",
+  "GBPUSD": "WAIT",
+  "USDJPY": "WAIT"
 }
