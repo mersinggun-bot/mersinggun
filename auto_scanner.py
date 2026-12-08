@@ -9,7 +9,7 @@ from tvDatafeed import TvDatafeed, Interval
 
 # Exact TradingView Symbols & Exchanges (19 Pairs)
 TV_PAIRS = {
-    # Gold & Crypto
+    # Gold & Crypto (24/7 for Crypto)
     "XAUUSD": ("XAUUSD", "OANDA"),
     "BTCUSD": ("BTCUSDT", "BINANCE"),
     "ETHUSD": ("ETHUSDT", "BINANCE"),
@@ -35,11 +35,12 @@ TV_PAIRS = {
 
 CRYPTO_PAIRS = {"BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "BNBUSD"}
 
-# Pre-Assigned Strategy Routing:
-# 7 High-Momentum Pairs -> Volumatic VIDYA + Volume Delta
-VIDYA_PAIRS = {"XAUUSD", "BTCUSD", "ETHUSD", "USDJPY", "GBPJPY", "EURJPY", "AUDJPY"}
+# Pre-assigned Optimal Strategy per Pair
+VIDYA_PAIRS = {
+    "XAUUSD", "BTCUSD", "ETHUSD",
+    "USDJPY", "GBPJPY", "EURJPY", "AUDJPY"
+}
 
-# 12 Consolidation & Altcoin Pairs -> Bollinger Squeeze + 50 EMA Breakout
 SQUEEZE_PAIRS = {
     "SOLUSD", "XRPUSD", "BNBUSD",
     "EURUSD", "GBPUSD", "USDCAD", "USDCHF", "AUDUSD", "NZDUSD",
@@ -60,30 +61,36 @@ SCOREBOARD_TXT = "scoreboard.txt"
 TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TG_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 
-def load_json(path, default):
-    if os.path.exists(path):
-        with open(path, "r") as f:
-            return json.load(f)
-    return default
-
-def save_json(path, data):
-    with open(path, "w") as f:
-        json.dump(data, f, indent=2)
 
 def get_strategy_name(pair):
     return "Bollinger Squeeze" if pair in SQUEEZE_PAIRS else "Volumatic VIDYA"
 
+
 def get_decimals(pair):
-    if pair == "XAUUSD" or pair in {"BTCUSD", "ETHUSD", "SOLUSD", "BNBUSD"}:
-        return 2
     if "JPY" in pair:
         return 3
+    if pair in {"XAUUSD", "BTCUSD", "ETHUSD", "SOLUSD", "BNBUSD"}:
+        return 2
     return 4
+
+
+def load_json(path, default):
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return default
+
+
+def save_json(path, data):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+
 
 def get_current_week_id():
     myt = pytz.timezone("Asia/Kuala_Lumpur")
     iso = datetime.now(myt).isocalendar()
     return f"{iso[0]}-W{iso[1]:02d}"
+
 
 def init_weekly_stats():
     week_id = get_current_week_id()
@@ -99,12 +106,13 @@ def init_weekly_stats():
             stats["pairs"][p] = {"wins": 0, "losses": 0, "active_trade": None}
     return stats
 
+
 def format_scoreboard_text(stats):
     myt = pytz.timezone("Asia/Kuala_Lumpur")
     week_num = datetime.now(myt).isocalendar()[1]
     lines = [
-        f"📊 MERSINGGUN WEEK {week_num} SCOREBOARD (ALL 19 PAIRS)",
-        "────────────────────────────────"
+        f"MERSINGGUN WEEK {week_num} SCOREBOARD (ALL 19 PAIRS)",
+        "----------------------------------------"
     ]
     tot_w, tot_l = 0, 0
     for pair in TV_PAIRS:
@@ -114,17 +122,17 @@ def format_scoreboard_text(stats):
         rate = round((w / tot) * 100) if tot > 0 else 0
         tot_w += w
         tot_l += l
-        tag = "SQZ" if pair in SQUEEZE_PAIRS else "VID"
-        lines.append(f"• {pair} [{tag}]: {w}W - {l}L ({rate}%)")
+        tag = "SQZ" if pair in SQUEEZE_PAIRS else "VDY"
+        lines.append(f"- {pair} [{tag}]: {w}W - {l}L ({rate}%)")
 
     overall_tot = tot_w + tot_l
     overall_rate = round((tot_w / overall_tot) * 100) if overall_tot > 0 else 0
     lines.extend([
-        "────────────────────────────────",
-        f"🏆 TOTAL WINRATE: {tot_w}W - {tot_l}L ({overall_rate}%)"
+        "----------------------------------------",
+        f"TOTAL: {tot_w}W - {tot_l}L ({overall_rate}%)"
     ])
-    return "
-".join(lines)
+    return "\n".join(lines)
+
 
 def is_active_session(pair, use_filter):
     if not use_filter or pair in CRYPTO_PAIRS:
@@ -135,79 +143,81 @@ def is_active_session(pair, use_filter):
         return False
     return 15 <= now.hour <= 23
 
-def evaluate_vidya(df):
+
+def run_vidya_strategy(df):
     length, mom_len = 10, 14
-    mom = df['Close'].diff()
+    mom = df["Close"].diff()
     pos_mom = mom.where(mom > 0, 0).rolling(mom_len).sum()
     neg_mom = (-mom.where(mom < 0, 0)).rolling(mom_len).sum()
     cmo = ((pos_mom - neg_mom) / (pos_mom + neg_mom + 1e-9)).abs()
     alpha = 2 / (length + 1)
 
-    vidya = [df['Close'].iloc[0]]
+    vidya = [df["Close"].iloc[0]]
     for i in range(1, len(df)):
         k = alpha * cmo.iloc[i] if not pd.isna(cmo.iloc[i]) else 0
-        vidya.append(k * df['Close'].iloc[i] + (1 - k) * vidya[-1])
-    df['VIDYA'] = vidya
-    df['Upper'] = df['VIDYA'] + (df['ATR'] * 1.5)
-    df['Lower'] = df['VIDYA'] - (df['ATR'] * 1.5)
+        vidya.append(k * df["Close"].iloc[i] + (1 - k) * vidya[-1])
+    df["VIDYA"] = vidya
+    df["Upper"] = df["VIDYA"] + (df["ATR"] * 1.5)
+    df["Lower"] = df["VIDYA"] - (df["ATR"] * 1.5)
 
     trend, curr_t = [], 1
     for i in range(len(df)):
-        if df['Close'].iloc[i] > df['Upper'].iloc[i]:
+        if df["Close"].iloc[i] > df["Upper"].iloc[i]:
             curr_t = 1
-        elif df['Close'].iloc[i] < df['Lower'].iloc[i]:
+        elif df["Close"].iloc[i] < df["Lower"].iloc[i]:
             curr_t = -1
         trend.append(curr_t)
-    df['Trend'] = trend
+    df["Trend"] = trend
 
     up_vol, down_vol, deltas = 0.0, 0.0, []
     for i in range(len(df)):
-        if i > 0 and df['Trend'].iloc[i] != df['Trend'].iloc[i-1]:
+        if i > 0 and df["Trend"].iloc[i] != df["Trend"].iloc[i - 1]:
             up_vol, down_vol = 0.0, 0.0
-        vol = float(df['Volume'].iloc[i])
-        if df['Close'].iloc[i] >= df['Open'].iloc[i]:
+        vol = float(df["Volume"].iloc[i])
+        if df["Close"].iloc[i] >= df["Open"].iloc[i]:
             up_vol += vol
         else:
             down_vol += vol
         tot = up_vol + down_vol
         deltas.append(((up_vol - down_vol) / tot * 100) if tot > 0 else 0.0)
-    df['Delta'] = deltas
+    df["Delta"] = deltas
 
     latest = df.iloc[-1]
-    v_trend = int(latest['Trend'])
-    d_pct = float(latest['Delta'])
+    v_trend = int(latest["Trend"])
+    d_pct = float(latest["Delta"])
 
     if v_trend == 1 and d_pct >= 30.0:
-        return "BUY", f"📊 VIDYA Delta: {d_pct:+.1f}%"
+        return "BUY", f"VIDYA Delta: {d_pct:+.1f}%"
     elif v_trend == -1 and d_pct <= -30.0:
-        return "SELL", f"📊 VIDYA Delta: {d_pct:+.1f}%"
-    return None, None
+        return "SELL", f"VIDYA Delta: {d_pct:+.1f}%"
+    return "WAIT", ""
 
-def evaluate_bollinger_squeeze(df):
-    # Bollinger Bands (20, 2.0) vs Keltner Channels (20, 1.5) + 50 EMA Trend Filter
-    bb_mid = df['Close'].rolling(20).mean()
-    bb_std = df['Close'].rolling(20).std()
-    bb_upper = bb_mid + (2.0 * bb_std)
-    bb_lower = bb_mid - (2.0 * bb_std)
 
-    kc_mid = df['Close'].ewm(span=20, adjust=False).mean()
-    kc_upper = kc_mid + (1.5 * df['ATR'])
-    kc_lower = kc_mid - (1.5 * df['ATR'])
+def run_squeeze_strategy(df):
+    # Bollinger Bands (20, 2.0) + Keltner Channels (20, 1.5 ATR) + 50 EMA Trend
+    bb_mid = df["Close"].rolling(20).mean()
+    bb_std = df["Close"].rolling(20).std()
+    df["BB_Upper"] = bb_mid + (2.0 * bb_std)
+    df["BB_Lower"] = bb_mid - (2.0 * bb_std)
 
-    ema50 = df['Close'].ewm(span=50, adjust=False).mean()
-    squeeze_on = (bb_upper < kc_upper) & (bb_lower > kc_lower)
+    kc_mid = df["Close"].ewm(span=20, adjust=False).mean()
+    df["KC_Upper"] = kc_mid + (1.5 * df["ATR"])
+    df["KC_Lower"] = kc_mid - (1.5 * df["ATR"])
 
-    # Check if squeeze was active in at least 1 of the previous 3 candles
-    recent_squeeze = squeeze_on.iloc[-4:-1].any()
-    latest_close = float(df['Close'].iloc[-1])
-    prev_close = float(df['Close'].iloc[-2])
+    df["EMA50"] = df["Close"].ewm(span=50, adjust=False).mean()
+    df["Squeeze_On"] = (df["BB_Upper"] < df["KC_Upper"]) & (df["BB_Lower"] > df["KC_Lower"])
 
-    if recent_squeeze:
-        if latest_close > float(bb_upper.iloc[-1]) and latest_close > float(ema50.iloc[-1]) and latest_close > prev_close:
-            return "BUY", "💥 Bollinger Squeeze Breakout + Above 50 EMA"
-        elif latest_close < float(bb_lower.iloc[-1]) and latest_close < float(ema50.iloc[-1]) and latest_close < prev_close:
-            return "SELL", "💥 Bollinger Squeeze Breakdown + Below 50 EMA"
-    return None, None
+    # Check if squeeze was active within the previous 3 bars
+    recent_squeeze = df["Squeeze_On"].iloc[-4:-1].any()
+    latest = df.iloc[-1]
+    close_p = float(latest["Close"])
+
+    if recent_squeeze and close_p > float(latest["BB_Upper"]) and close_p > float(latest["EMA50"]):
+        return "BUY", "BB Squeeze Breakout + Above 50 EMA"
+    elif recent_squeeze and close_p < float(latest["BB_Lower"]) and close_p < float(latest["EMA50"]):
+        return "SELL", "BB Squeeze Breakout + Below 50 EMA"
+    return "WAIT", ""
+
 
 def check_pair(tv, pair, symbol, exchange, tf_str, stats):
     tv_int = TV_INTERVALS.get(tf_str, Interval.in_15_minute)
@@ -223,11 +233,11 @@ def check_pair(tv, pair, symbol, exchange, tf_str, stats):
         "volume": "Volume"
     })
 
-    # Check if an open trade hit TP1 (Win) or SL (Loss)
+    # Check if an existing active trade hit TP1 (Win) or SL (Loss)
     p_stats = stats["pairs"][pair]
     active = p_stats.get("active_trade")
-    latest_high = float(df['High'].iloc[-1])
-    latest_low = float(df['Low'].iloc[-1])
+    latest_high = float(df["High"].iloc[-1])
+    latest_low = float(df["Low"].iloc[-1])
     outcome_msg = None
 
     if active:
@@ -235,72 +245,63 @@ def check_pair(tv, pair, symbol, exchange, tf_str, stats):
             if latest_high >= active["tp1"]:
                 p_stats["wins"] += 1
                 p_stats["active_trade"] = None
-                outcome_msg = f"✅ WIN ({pair} BUY hit TP1 @ {active['tp1']})"
+                outcome_msg = f"WIN ({pair} BUY hit TP1 @ {active['tp1']})"
             elif latest_low <= active["sl"]:
                 p_stats["losses"] += 1
                 p_stats["active_trade"] = None
-                outcome_msg = f"❌ LOSS ({pair} BUY hit SL @ {active['sl']})"
+                outcome_msg = f"LOSS ({pair} BUY hit SL @ {active['sl']})"
         elif active["direction"] == "SELL":
             if latest_low <= active["tp1"]:
                 p_stats["wins"] += 1
                 p_stats["active_trade"] = None
-                outcome_msg = f"✅ WIN ({pair} SELL hit TP1 @ {active['tp1']})"
+                outcome_msg = f"WIN ({pair} SELL hit TP1 @ {active['tp1']})"
             elif latest_high >= active["sl"]:
                 p_stats["losses"] += 1
                 p_stats["active_trade"] = None
-                outcome_msg = f"❌ LOSS ({pair} SELL hit SL @ {active['sl']})"
+                outcome_msg = f"LOSS ({pair} SELL hit SL @ {active['sl']})"
 
     # ATR (14)
     tr = pd.concat([
-        df['High'] - df['Low'],
-        (df['High'] - df['Close'].shift()).abs(),
-        (df['Low'] - df['Close'].shift()).abs()
+        df["High"] - df["Low"],
+        (df["High"] - df["Close"].shift()).abs(),
+        (df["Low"] - df["Close"].shift()).abs()
     ], axis=1).max(axis=1)
-    df['ATR'] = tr.rolling(14).mean()
+    df["ATR"] = tr.rolling(14).mean()
 
     strategy_name = get_strategy_name(pair)
     if pair in SQUEEZE_PAIRS:
-        direction, detail_line = evaluate_bollinger_squeeze(df)
+        direction, detail_line = run_squeeze_strategy(df)
     else:
-        direction, detail_line = evaluate_vidya(df)
+        direction, detail_line = run_vidya_strategy(df)
 
-    if not direction:
+    if direction == "WAIT":
         return {"status": "WAIT", "outcome": outcome_msg}
 
     latest = df.iloc[-1]
-    price = float(latest['Close'])
-    atr = float(latest['ATR'])
+    price = float(latest["Close"])
+    atr = float(latest["ATR"])
     decimals = get_decimals(pair)
     sl_dist = 1.5 * atr
 
     if direction == "BUY":
-        sl, tp1, tp2, tp3, emoji = price - sl_dist, price + sl_dist, price + 2*sl_dist, price + 3*sl_dist, "🟢"
+        sl, tp1, tp2, tp3, tag = price - sl_dist, price + sl_dist, price + 2 * sl_dist, price + 3 * sl_dist, "[BUY]"
     else:
-        sl, tp1, tp2, tp3, emoji = price + sl_dist, price - sl_dist, price - 2*sl_dist, price - 3*sl_dist, "🔴"
+        sl, tp1, tp2, tp3, tag = price + sl_dist, price - sl_dist, price - 2 * sl_dist, price - 3 * sl_dist, "[SELL]"
 
     myt = pytz.timezone("Asia/Kuala_Lumpur")
     now_str = datetime.now(myt).strftime("%d %b %Y, %I:%M %p MYT")
 
     msg = (
-        f"{emoji} MERSINGGUN: {direction} {pair} ({tf_str})
-"
-        f"⚙️ Strategy: {strategy_name}
-"
-        f"📡 Chart: {exchange}:{symbol}
-"
-        f"🎯 Entry: {price:.{decimals}f}
-"
-        f"🛑 SL: {sl:.{decimals}f}
-"
-        f"✅ TP1: {tp1:.{decimals}f}
-"
-        f"🔥 TP2: {tp2:.{decimals}f}
-"
-        f"🚀 TP3: {tp3:.{decimals}f}
-"
-        f"{detail_line}
-"
-        f"🕒 {now_str}"
+        f"{tag} MERSINGGUN: {direction} {pair} ({tf_str})\n"
+        f"Strategy: {strategy_name}\n"
+        f"Chart: {exchange}:{symbol}\n"
+        f"Entry: {price:.{decimals}f}\n"
+        f"SL: {sl:.{decimals}f}\n"
+        f"TP1: {tp1:.{decimals}f}\n"
+        f"TP2: {tp2:.{decimals}f}\n"
+        f"TP3: {tp3:.{decimals}f}\n"
+        f"Info: {detail_line}\n"
+        f"Time: {now_str}"
     )
     return {
         "status": "SIGNAL",
@@ -315,6 +316,7 @@ def check_pair(tv, pair, symbol, exchange, tf_str, stats):
         }
     }
 
+
 def send_telegram(text, with_copy_button=False):
     if not TG_TOKEN or not TG_CHAT_ID:
         return
@@ -325,17 +327,23 @@ def send_telegram(text, with_copy_button=False):
         payload["reply_markup"] = {
             "inline_keyboard": [[
                 {
-                    "text": "📋 Copy Scoreboard",
+                    "text": "Copy Scoreboard",
                     "copy_text": {"text": text}
                 }
             ]]
         }
     requests.post(url, json=payload)
 
+
 if __name__ == "__main__":
-    cfg = load_json(CONFIG_FILE, {"bot_active": True, "timeframe": "15m", "pairs": ["XAUUSD", "BTCUSD", "ETHUSD"], "session_filter": True})
+    cfg = load_json(CONFIG_FILE, {
+        "bot_active": True,
+        "timeframe": "15m",
+        "pairs": ["XAUUSD", "BTCUSD", "ETHUSD", "SOLUSD", "GBPJPY", "EURUSD"],
+        "session_filter": True
+    })
     if not cfg.get("bot_active", True):
-        print("⏸️ Mersinggun is PAUSED via Remote Control App.")
+        print("Mersinggun is PAUSED via Remote Control App.")
         exit(0)
 
     tf = cfg.get("timeframe", "15m")
@@ -351,21 +359,20 @@ if __name__ == "__main__":
         has_open_trade = stats["pairs"].get(pair, {}).get("active_trade") is not None
         is_ticked = pair in active_pairs
 
-        # Skip unticked pairs unless they have an active open trade to finish tracking
+        # Skip if unticked AND no open trade waiting for TP1/SL
         if not is_ticked and not has_open_trade:
             continue
 
         symbol, exchange = info
-        if is_ticked and not has_open_trade and not is_active_session(pair, use_filter):
+        if not is_active_session(pair, use_filter):
             print(f"Skipping {pair} (outside active MYT session)")
             continue
 
         res = check_pair(tv, pair, symbol, exchange, tf, stats)
-        time.sleep(0.4)
+        time.sleep(0.3)
 
         if res is None:
-            if is_ticked:
-                state[pair] = "WAIT"
+            state[pair] = "WAIT"
             print(f"{pair} ({exchange}:{symbol} {tf}): No data")
             continue
 
@@ -373,25 +380,20 @@ if __name__ == "__main__":
             scoreboard_updated = True
             print(res["outcome"])
 
-        if not is_ticked:
-            print(f"{pair}: Checked active trade only (unticked for new signals)")
-            continue
-
-        strat_tag = get_strategy_name(pair)
         if res["status"] == "WAIT":
             state[pair] = "WAIT"
-            print(f"{pair} [{strat_tag}] ({exchange}:{symbol} {tf}): No setup")
+            print(f"{pair} [{get_strategy_name(pair)}] ({tf}): No setup")
         elif res["status"] == "SIGNAL":
-            if state.get(pair) != res["direction"]:
+            if is_ticked and state.get(pair) != res["direction"]:
                 send_telegram(res["message"])
                 state[pair] = res["direction"]
                 stats["pairs"][pair]["active_trade"] = res["trade_levels"]
-                print(f"{pair} [{strat_tag}] ({exchange}:{symbol} {tf}): Sent {res['direction']} alert!")
+                print(f"{pair} [{get_strategy_name(pair)}] ({tf}): Sent {res['direction']} alert!")
             else:
-                print(f"{pair} [{strat_tag}] ({exchange}:{symbol} {tf}): Already alerted {res['direction']}")
+                print(f"{pair} [{get_strategy_name(pair)}] ({tf}): Already alerted or unticked")
 
     scoreboard_text = format_scoreboard_text(stats)
-    with open(SCOREBOARD_TXT, "w") as f:
+    with open(SCOREBOARD_TXT, "w", encoding="utf-8") as f:
         f.write(scoreboard_text)
 
     if scoreboard_updated:
