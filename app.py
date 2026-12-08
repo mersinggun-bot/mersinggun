@@ -6,18 +6,85 @@ import streamlit as st
 from datetime import datetime
 import pytz
 
-st.set_page_config(page_title="Mersinggun Remote Control", page_icon="🎯", layout="wide")
+st.set_page_config(page_title="Mersinggun Remote Control", page_icon="🔫", layout="centered")
 
 CONFIG_FILE = "bot_config.json"
 STATS_FILE = "weekly_stats.json"
 
-GITHUB_TOKEN = st.secrets.get("GITHUB_TOKEN", os.environ.get("GITHUB_TOKEN", ""))
-GITHUB_REPO = st.secrets.get("GITHUB_REPO", os.environ.get("GITHUB_REPO", "mersinggun-bot/mersinggun"))
+GITHUB_REPO = "mersinggun-bot/mersinggun"
+GITHUB_BRANCH = "main"
 
-GOLD_CRYPTO = ["XAUUSD", "BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "BNBUSD"]
-MAJORS = ["EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD", "USDCAD", "NZDUSD"]
-JPY_CROSSES = ["GBPJPY", "EURJPY", "AUDJPY", "CADJPY", "CHFJPY", "NZDJPY"]
-ALL_PAIRS = GOLD_CRYPTO + MAJORS + JPY_CROSSES
+def get_github_token():
+    try:
+        if "GITHUB_TOKEN" in st.secrets:
+            return st.secrets["GITHUB_TOKEN"]
+    except Exception:
+        pass
+    return os.environ.get("GITHUB_TOKEN", "")
+
+def github_read_json(path, default):
+    token = get_github_token()
+    if token:
+        url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{path}?ref={GITHUB_BRANCH}"
+        headers = {
+            "Authorization": f"token {token}",
+            "Accept": "application/vnd.github.v3+json"
+        }
+        try:
+            resp = requests.get(url, headers=headers, timeout=10)
+            if resp.status_code == 200:
+                content = base64.b64decode(resp.json()["content"]).decode("utf-8")
+                return json.loads(content)
+        except Exception:
+            pass
+    if os.path.exists(path):
+        with open(path, "r") as f:
+            return json.load(f)
+    return default
+
+def github_write_json(path, data, commit_msg):
+    with open(path, "w") as f:
+        json.dump(data, f, indent=2)
+
+    token = get_github_token()
+    if not token:
+        return False, "Saved locally only (GITHUB_TOKEN not found in Streamlit Secrets)."
+
+    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{path}"
+    headers = {
+        "Authorization": f"token {token}",
+        "Accept": "application/vnd.github.v3+json"
+    }
+    sha = None
+    try:
+        get_resp = requests.get(f"{url}?ref={GITHUB_BRANCH}", headers=headers, timeout=10)
+        if get_resp.status_code == 200:
+            sha = get_resp.json().get("sha")
+    except Exception:
+        pass
+
+    encoded_content = base64.b64encode(json.dumps(data, indent=2).encode("utf-8")).decode("utf-8")
+    payload = {
+        "message": commit_msg,
+        "content": encoded_content,
+        "branch": GITHUB_BRANCH
+    }
+    if sha:
+        payload["sha"] = sha
+
+    try:
+        put_resp = requests.put(url, headers=headers, json=payload, timeout=10)
+        if put_resp.status_code in (200, 201):
+            return True, "Synced directly to GitHub!"
+        return False, f"GitHub API error ({put_resp.status_code}): {put_resp.json().get('message', '')}"
+    except Exception as e:
+        return False, f"Connection error: {e}"
+
+ALL_PAIRS = [
+    "XAUUSD", "BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "BNBUSD",
+    "EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD", "USDCAD", "NZDUSD",
+    "GBPJPY", "EURJPY", "AUDJPY", "CADJPY", "CHFJPY", "NZDJPY"
+]
 
 PAIR_STRATEGY = {
     "XAUUSD": "VIDYA",
@@ -38,59 +105,30 @@ PAIR_STRATEGY = {
     "NZDUSD": "Squeeze",
     "CADJPY": "Squeeze",
     "CHFJPY": "Squeeze",
-    "NZDJPY": "Squeeze",
+    "NZDJPY": "Squeeze"
 }
 
-def load_json(path, default):
-    if os.path.exists(path):
-        try:
-            with open(path, "r") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return default
+GROUPS = {
+    "Gold & Crypto (24/7)": ["XAUUSD", "BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "BNBUSD"],
+    "Major Forex Pairs": ["EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD", "USDCAD", "NZDUSD"],
+    "JPY Cross Pairs": ["GBPJPY", "EURJPY", "AUDJPY", "CADJPY", "CHFJPY", "NZDJPY"]
+}
 
-def save_config(cfg):
-    with open(CONFIG_FILE, "w") as f:
-        json.dump(cfg, f, indent=2)
-
-    if GITHUB_TOKEN:
-        url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{CONFIG_FILE}"
-        headers = {
-            "Authorization": f"Bearer {GITHUB_TOKEN}",
-            "Accept": "application/vnd.github+json"
-        }
-        get_res = requests.get(url, headers=headers)
-        sha = get_res.json().get("sha") if get_res.status_code == 200 else None
-        content_b64 = base64.b64encode(json.dumps(cfg, indent=2).encode("utf-8")).decode("utf-8")
-        payload = {
-            "message": "Update bot_config.json via Streamlit Remote",
-            "content": content_b64
-        }
-        if sha:
-            payload["sha"] = sha
-        put_res = requests.put(url, headers=headers, json=payload)
-        if put_res.status_code in (200, 201):
-            st.toast("Synced to GitHub!", icon="✅")
-        else:
-            st.warning(f"Saved locally, but GitHub sync returned {put_res.status_code}.")
-
-def format_scoreboard_text(week_num, pairs_dict):
+def format_scoreboard_text(pairs_dict, title_label):
+    nl = chr(10)
     lines = [
-        f"📊 MERSINGGUN WEEK {week_num} SCOREBOARD",
+        f"📊 MERSINGGUN {title_label} SCOREBOARD",
         "────────────────────"
     ]
     tot_w, tot_l = 0, 0
     for pair in ALL_PAIRS:
         p_data = pairs_dict.get(pair, {"wins": 0, "losses": 0})
-        w = p_data.get("wins", 0)
-        l = p_data.get("losses", 0)
+        w, l = p_data.get("wins", 0), p_data.get("losses", 0)
         tot = w + l
         rate = round((w / tot) * 100) if tot > 0 else 0
         tot_w += w
         tot_l += l
-        strat = PAIR_STRATEGY.get(pair, "VIDYA")
-        lines.append(f"• {pair} [{strat}]: {w}W - {l}L ({rate}%)")
+        lines.append(f"• {pair} [{PAIR_STRATEGY[pair]}]: {w}W - {l}L ({rate}%)")
 
     overall_tot = tot_w + tot_l
     overall_rate = round((tot_w / overall_tot) * 100) if overall_tot > 0 else 0
@@ -98,9 +136,14 @@ def format_scoreboard_text(week_num, pairs_dict):
         "────────────────────",
         f"🏆 TOTAL: {tot_w}W - {tot_l}L ({overall_rate}%)"
     ])
-    return chr(10).join(lines), tot_w, tot_l, overall_rate
+    return nl.join(lines)
 
-st.title("🎯 Mersinggun Remote Control")
+st.title("🔫 Mersinggun Remote Control")
+
+if get_github_token():
+    st.caption("🟢 Connected to GitHub (`mersinggun-bot/mersinggun`)")
+else:
+    st.warning("🟡 Offline Mode: Add `GITHUB_TOKEN` in Streamlit Secrets to sync changes to GitHub.")
 
 default_cfg = {
     "bot_active": True,
@@ -108,139 +151,122 @@ default_cfg = {
     "pairs": ["XAUUSD", "EURUSD", "BTCUSD"],
     "session_filter": True
 }
-cfg = load_json(CONFIG_FILE, default_cfg)
-active_pairs = cfg.get("pairs", [])
+cfg = github_read_json(CONFIG_FILE, default_cfg)
+stats = github_read_json(STATS_FILE, {"pairs": {}, "last_week": None})
 
-myt = pytz.timezone("Asia/Kuala_Lumpur")
-current_week_num = datetime.now(myt).isocalendar()[1]
-default_stats = {
-    "week_id": f"{datetime.now(myt).year}-W{current_week_num:02d}",
-    "pairs": {p: {"wins": 0, "losses": 0, "active_trade": None} for p in ALL_PAIRS}
-}
-stats = load_json(STATS_FILE, default_stats)
-
-# 3 Tabs with Weekly Scoreboard as the last (3rd) tab
 tab_pairs, tab_settings, tab_scoreboard = st.tabs([
     "📊 Pair Selection",
     "⚙️ Bot Settings",
     "🏆 Weekly Scoreboard"
 ])
 
-# ==========================================
 # TAB 1: PAIR SELECTION
-# ==========================================
 with tab_pairs:
-    st.subheader("Select Pairs to Scan")
-    st.caption("Each pair runs its pre-assigned strategy automatically. Unticked pairs stay visible on the Weekly Scoreboard.")
+    st.subheader("Select Active Trading Pairs")
+    st.caption("Tick the pairs you want the bot to scan. Each pair runs its pre-assigned strategy automatically.")
 
-    btn_col1, btn_col2, _ = st.columns([1.2, 1.2, 3])
-    if btn_col1.button("✅ Select All (19 Pairs)", use_container_width=True):
+    col_all, col_none = st.columns(2)
+    if col_all.button("✅ Select All (19 Pairs)", use_container_width=True):
         for p in ALL_PAIRS:
             st.session_state[f"chk_{p}"] = True
-    if btn_col2.button("❌ Deselect All", use_container_width=True):
+    if col_none.button("⬜ Deselect All", use_container_width=True):
         for p in ALL_PAIRS:
             st.session_state[f"chk_{p}"] = False
 
     selected_pairs = []
-
-    st.markdown("**Gold & Major Crypto (24/7)**")
-    cols_gc = st.columns(3)
-    for idx, p in enumerate(GOLD_CRYPTO):
-        key = f"chk_{p}"
-        if key not in st.session_state:
-            st.session_state[key] = p in active_pairs
-        if cols_gc[idx % 3].checkbox(f"{p} [{PAIR_STRATEGY[p]}]", key=key):
-            selected_pairs.append(p)
-
-    st.markdown("**Major Forex Pairs (Mon–Fri MYT)**")
-    cols_maj = st.columns(4)
-    for idx, p in enumerate(MAJORS):
-        key = f"chk_{p}"
-        if key not in st.session_state:
-            st.session_state[key] = p in active_pairs
-        if cols_maj[idx % 4].checkbox(f"{p} [{PAIR_STRATEGY[p]}]", key=key):
-            selected_pairs.append(p)
-
-    st.markdown("**JPY Cross Pairs (Mon–Fri MYT)**")
-    cols_jpy = st.columns(3)
-    for idx, p in enumerate(JPY_CROSSES):
-        key = f"chk_{p}"
-        if key not in st.session_state:
-            st.session_state[key] = p in active_pairs
-        if cols_jpy[idx % 3].checkbox(f"{p} [{PAIR_STRATEGY[p]}]", key=key):
-            selected_pairs.append(p)
+    for group_name, group_pairs in GROUPS.items():
+        st.markdown(f"**{group_name}**")
+        cols = st.columns(3)
+        for idx, pair in enumerate(group_pairs):
+            key = f"chk_{pair}"
+            if key not in st.session_state:
+                st.session_state[key] = pair in cfg.get("pairs", [])
+            label = f"{pair} [{PAIR_STRATEGY[pair]}]"
+            if cols[idx % 3].checkbox(label, key=key):
+                selected_pairs.append(pair)
 
     st.divider()
-    if st.button("💾 Save Selected Pairs", type="primary", use_container_width=True):
+    if st.button("💾 Save Selected Pairs to GitHub", type="primary", use_container_width=True):
         cfg["pairs"] = selected_pairs
-        save_config(cfg)
-        st.success(f"Saved {len(selected_pairs)} active pairs!")
+        ok, msg = github_write_json(CONFIG_FILE, cfg, f"Update active pairs ({len(selected_pairs)} selected)")
+        if ok:
+            st.success(f"✅ Saved {len(selected_pairs)} pairs! {msg}")
+        else:
+            st.warning(msg)
 
-# ==========================================
 # TAB 2: BOT SETTINGS
-# ==========================================
 with tab_settings:
     st.subheader("Scanner & Session Controls")
 
     bot_active = st.toggle("Bot Active (Master Switch)", value=cfg.get("bot_active", True))
-    tf_options = ["15m", "1h", "4h"]
+    timeframes = ["15m", "1h", "4h"]
     curr_tf = cfg.get("timeframe", "15m")
-    tf_idx = tf_options.index(curr_tf) if curr_tf in tf_options else 0
-    timeframe = st.selectbox("Chart Timeframe", tf_options, index=tf_idx)
+    tf_idx = timeframes.index(curr_tf) if curr_tf in timeframes else 0
+    timeframe = st.selectbox("Chart Timeframe", timeframes, index=tf_idx)
     session_filter = st.toggle(
-        "MYT Active Session Filter (Mon–Fri, 3:00 PM – 11:59 PM MYT)",
+        "MYT Session Filter (Mon–Fri 3:00 PM – 11:59 PM for Gold & Forex)",
         value=cfg.get("session_filter", True)
     )
 
     st.divider()
-    if st.button("💾 Save Bot Settings", type="primary", use_container_width=True):
+    if st.button("💾 Save Bot Settings to GitHub", type="primary", use_container_width=True):
         cfg["bot_active"] = bot_active
         cfg["timeframe"] = timeframe
         cfg["session_filter"] = session_filter
-        save_config(cfg)
-        st.success("Bot settings saved!")
+        ok, msg = github_write_json(CONFIG_FILE, cfg, "Update bot settings via Remote App")
+        if ok:
+            st.success(f"✅ Settings updated! {msg}")
+        else:
+            st.warning(msg)
 
-# ==========================================
-# TAB 3 (LAST PAGE): WEEKLY SCOREBOARD
-# ==========================================
+# TAB 3: WEEKLY SCOREBOARD (LAST PAGE)
 with tab_scoreboard:
-    st.subheader("Weekly Win/Loss Scoreboard (All 19 Pairs)")
+    st.subheader("Weekly Win/Loss Scoreboard")
 
-    has_last_week = bool(stats.get("last_week"))
-    if has_last_week:
-        view_choice = st.radio(
-            "Select Week",
-            ["This Week", "Last Week"],
-            horizontal=True,
-            label_visibility="collapsed"
-        )
+    col_ref, _ = st.columns([1, 2])
+    if col_ref.button("🔄 Refresh Stats", use_container_width=True):
+        st.rerun()
+
+    view_choice = st.radio(
+        "Select Week View",
+        ["This Week", "Last Week"],
+        horizontal=True
+    )
+
+    myt = pytz.timezone("Asia/Kuala_Lumpur")
+    curr_week_num = datetime.now(myt).isocalendar()[1]
+
+    if view_choice == "This Week":
+        pairs_data = stats.get("pairs", {})
+        week_label = f"WEEK {curr_week_num}"
     else:
-        view_choice = "This Week"
+        last_wk = stats.get("last_week")
+        if last_wk and isinstance(last_wk, dict):
+            pairs_data = last_wk.get("pairs", {})
+            week_label = last_wk.get("week_id", "LAST WEEK")
+        else:
+            pairs_data = {}
+            week_label = "LAST WEEK (No Archived Data Yet)"
 
-    if view_choice == "Last Week" and has_last_week:
-        lw_data = stats["last_week"]
-        lw_id = lw_data.get("week_id", "")
-        display_week_num = int(lw_id.split("-W")[1]) if "-W" in lw_id else max(1, current_week_num - 1)
-        display_pairs = lw_data.get("pairs", {})
-    else:
-        display_week_num = current_week_num
-        display_pairs = stats.get("pairs", {})
-
-    sb_text, tot_w, tot_l, overall_rate = format_scoreboard_text(display_week_num, display_pairs)
+    tot_w = sum(pairs_data.get(p, {}).get("wins", 0) for p in ALL_PAIRS)
+    tot_l = sum(pairs_data.get(p, {}).get("losses", 0) for p in ALL_PAIRS)
+    tot_trades = tot_w + tot_l
+    overall_wr = round((tot_w / tot_trades) * 100) if tot_trades > 0 else 0
+    open_trades = [
+        f"{p} ({pairs_data[p]['active_trade']['direction']})"
+        for p in ALL_PAIRS
+        if isinstance(pairs_data.get(p, {}).get("active_trade"), dict)
+    ]
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Total Wins", f"{tot_w}W")
-    m2.metric("Total Losses", f"{tot_l}L")
-    m3.metric("Overall Winrate", f"{overall_rate}%")
-    open_trades = [
-        f"{p} ({display_pairs[p]['active_trade']['direction']})"
-        for p in ALL_PAIRS
-        if display_pairs.get(p, {}).get("active_trade")
-    ]
-    m4.metric("Open Trades", len(open_trades))
+    m1.metric("Wins", tot_w)
+    m2.metric("Losses", tot_l)
+    m3.metric("Winrate", f"{overall_wr}%")
+    m4.metric("Open", len(open_trades))
 
-    if open_trades and view_choice == "This Week":
-        st.info("⏳ **Active Trades Waiting for TP1 / SL:** " + ", ".join(open_trades))
+    if view_choice == "This Week" and open_trades:
+        st.info("⏳ Active Trades Waiting for TP1/SL: " + ", ".join(open_trades))
 
-    st.caption("Click the copy icon in the top-right corner of the box below to copy the full 19-pair scoreboard:")
+    st.caption("Click the copy icon in the top-right corner of the box below to copy:")
+    sb_text = format_scoreboard_text(pairs_data, week_label)
     st.code(sb_text, language="markdown")
