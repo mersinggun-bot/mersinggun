@@ -1,8 +1,8 @@
 {
-  "BTCUSD": "SELL",
+  "BTCUSD": "WAIT",
   "XAUUSD": "WAIT",
   "EURUSD": "WAIT",
-  "ETHUSD": "SELL",
+  "ETHUSD": "WAIT",
   "GBPJPY": "WAIT",
   "EURJPY": "BUY",
   "GBPUSD": "WAIT",
