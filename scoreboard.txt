@@ -1,7 +1,11 @@
-📊 MERSINGGUN WEEK 50 SCOREBOARD (ALL 15 PAIRS)
-────────────────────────────────
+📊 MERSINGGUN WEEK 50 SCOREBOARD
+────────────────────
 • XAUUSD: 0W - 0L (0%)
 • BTCUSD: 0W - 0L (0%)
+• ETHUSD: 0W - 0L (0%)
+• SOLUSD: 0W - 0L (0%)
+• XRPUSD: 0W - 0L (0%)
+• BNBUSD: 0W - 0L (0%)
 • EURUSD: 0W - 0L (0%)
 • GBPUSD: 0W - 0L (0%)
 • USDJPY: 0W - 0L (0%)
@@ -15,5 +19,5 @@
 • CADJPY: 0W - 0L (0%)
 • CHFJPY: 0W - 0L (0%)
 • NZDJPY: 0W - 0L (0%)
-────────────────────────────────
-🏆 OVERALL WINRATE: 0W - 0L (0%)
+────────────────────
+🏆 TOTAL: 0W - 0L (0%)
