@@ -7,12 +7,17 @@ from datetime import datetime
 import pytz
 from tvDatafeed import TvDatafeed, Interval
 
-# Exact TradingView Symbols & Exchanges (15 Pairs)
+# Exact TradingView Symbols & Exchanges (19 Pairs Total)
 TV_PAIRS = {
-    # Gold & Crypto
+    # Gold
     "XAUUSD": ("XAUUSD", "OANDA"),
+    # Major Crypto Pairs (24/7)
     "BTCUSD": ("BTCUSDT", "BINANCE"),
-    # 7 Major Forex Pairs
+    "ETHUSD": ("ETHUSDT", "BINANCE"),
+    "SOLUSD": ("SOLUSDT", "BINANCE"),
+    "XRPUSD": ("XRPUSDT", "BINANCE"),
+    "BNBUSD": ("BNBUSDT", "BINANCE"),
+    # Major Forex Pairs
     "EURUSD": ("EURUSD", "OANDA"),
     "GBPUSD": ("GBPUSD", "OANDA"),
     "USDJPY": ("USDJPY", "OANDA"),
@@ -20,14 +25,16 @@ TV_PAIRS = {
     "AUDUSD": ("AUDUSD", "OANDA"),
     "USDCAD": ("USDCAD", "OANDA"),
     "NZDUSD": ("NZDUSD", "OANDA"),
-    # 6 JPY Cross Pairs
+    # JPY Cross Pairs
     "GBPJPY": ("GBPJPY", "OANDA"),
     "EURJPY": ("EURJPY", "OANDA"),
     "AUDJPY": ("AUDJPY", "OANDA"),
     "CADJPY": ("CADJPY", "OANDA"),
     "CHFJPY": ("CHFJPY", "OANDA"),
-    "NZDJPY": ("NZDJPY", "OANDA")
+    "NZDJPY": ("NZDJPY", "OANDA"),
 }
+
+CRYPTO_PAIRS = {"BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "BNBUSD"}
 
 TV_INTERVALS = {
     "15m": Interval.in_15_minute,
@@ -53,6 +60,14 @@ def save_json(path, data):
     with open(path, "w") as f:
         json.dump(data, f, indent=2)
 
+def get_decimals(pair):
+    if pair.endswith("JPY"):
+        return 3
+    elif pair in {"XAUUSD", "BTCUSD", "ETHUSD", "SOLUSD", "BNBUSD"}:
+        return 2
+    else:
+        return 4
+
 def get_current_week_id():
     myt = pytz.timezone("Asia/Kuala_Lumpur")
     iso = datetime.now(myt).isocalendar()
@@ -66,6 +81,7 @@ def init_weekly_stats():
         "pairs": {p: {"wins": 0, "losses": 0, "active_trade": None} for p in TV_PAIRS}
     }
     stats = load_json(STATS_FILE, default_stats)
+    # Auto-reset scoreboard every Monday (MYT)
     if stats.get("week_id") != week_id:
         stats = default_stats
     for p in TV_PAIRS:
@@ -77,8 +93,8 @@ def format_scoreboard_text(stats):
     myt = pytz.timezone("Asia/Kuala_Lumpur")
     week_num = datetime.now(myt).isocalendar()[1]
     lines = [
-        f"📊 MERSINGGUN WEEK {week_num} SCOREBOARD (ALL 15 PAIRS)",
-        "────────────────────────────────"
+        f"📊 MERSINGGUN WEEK {week_num} SCOREBOARD",
+        "────────────────────"
     ]
     tot_w, tot_l = 0, 0
     for pair in TV_PAIRS:
@@ -93,13 +109,13 @@ def format_scoreboard_text(stats):
     overall_tot = tot_w + tot_l
     overall_rate = round((tot_w / overall_tot) * 100) if overall_tot > 0 else 0
     lines.extend([
-        "────────────────────────────────",
-        f"🏆 OVERALL WINRATE: {tot_w}W - {tot_l}L ({overall_rate}%)"
+        "────────────────────",
+        f"🏆 TOTAL: {tot_w}W - {tot_l}L ({overall_rate}%)"
     ])
     return "\n".join(lines)
 
 def is_active_session(pair, use_filter):
-    if not use_filter or pair == "BTCUSD":
+    if not use_filter or pair in CRYPTO_PAIRS:
         return True
     myt = pytz.timezone("Asia/Kuala_Lumpur")
     now = datetime.now(myt)
@@ -124,8 +140,8 @@ def check_pair(tv, pair, symbol, exchange, tf_str, stats):
     # Check if an open trade hit TP1 (Win) or SL (Loss)
     p_stats = stats["pairs"][pair]
     active = p_stats.get("active_trade")
-    latest_high = float(df["High"].iloc[-1])
-    latest_low = float(df["Low"].iloc[-1])
+    latest_high = float(df['High'].iloc[-1])
+    latest_low = float(df['Low'].iloc[-1])
     outcome_msg = None
 
     if active:
@@ -150,55 +166,55 @@ def check_pair(tv, pair, symbol, exchange, tf_str, stats):
 
     # ATR (14)
     tr = pd.concat([
-        df["High"] - df["Low"],
-        (df["High"] - df["Close"].shift()).abs(),
-        (df["Low"] - df["Close"].shift()).abs()
+        df['High'] - df['Low'],
+        (df['High'] - df['Close'].shift()).abs(),
+        (df['Low'] - df['Close'].shift()).abs()
     ], axis=1).max(axis=1)
-    df["ATR"] = tr.rolling(14).mean()
+    df['ATR'] = tr.rolling(14).mean()
 
     # Volumatic VIDYA + Delta %
     length, mom_len = 10, 14
-    mom = df["Close"].diff()
+    mom = df['Close'].diff()
     pos_mom = mom.where(mom > 0, 0).rolling(mom_len).sum()
     neg_mom = (-mom.where(mom < 0, 0)).rolling(mom_len).sum()
     cmo = ((pos_mom - neg_mom) / (pos_mom + neg_mom + 1e-9)).abs()
     alpha = 2 / (length + 1)
 
-    vidya = [df["Close"].iloc[0]]
+    vidya = [df['Close'].iloc[0]]
     for i in range(1, len(df)):
         k = alpha * cmo.iloc[i] if not pd.isna(cmo.iloc[i]) else 0
-        vidya.append(k * df["Close"].iloc[i] + (1 - k) * vidya[-1])
-    df["VIDYA"] = vidya
-    df["Upper"] = df["VIDYA"] + (df["ATR"] * 1.5)
-    df["Lower"] = df["VIDYA"] - (df["ATR"] * 1.5)
+        vidya.append(k * df['Close'].iloc[i] + (1 - k) * vidya[-1])
+    df['VIDYA'] = vidya
+    df['Upper'] = df['VIDYA'] + (df['ATR'] * 1.5)
+    df['Lower'] = df['VIDYA'] - (df['ATR'] * 1.5)
 
     trend, curr_t = [], 1
     for i in range(len(df)):
-        if df["Close"].iloc[i] > df["Upper"].iloc[i]:
+        if df['Close'].iloc[i] > df['Upper'].iloc[i]:
             curr_t = 1
-        elif df["Close"].iloc[i] < df["Lower"].iloc[i]:
+        elif df['Close'].iloc[i] < df['Lower'].iloc[i]:
             curr_t = -1
         trend.append(curr_t)
-    df["Trend"] = trend
+    df['Trend'] = trend
 
     up_vol, down_vol, deltas = 0.0, 0.0, []
     for i in range(len(df)):
-        if i > 0 and df["Trend"].iloc[i] != df["Trend"].iloc[i-1]:
+        if i > 0 and df['Trend'].iloc[i] != df['Trend'].iloc[i-1]:
             up_vol, down_vol = 0.0, 0.0
-        vol = float(df["Volume"].iloc[i])
-        if df["Close"].iloc[i] >= df["Open"].iloc[i]:
+        vol = float(df['Volume'].iloc[i])
+        if df['Close'].iloc[i] >= df['Open'].iloc[i]:
             up_vol += vol
         else:
             down_vol += vol
         tot = up_vol + down_vol
         deltas.append(((up_vol - down_vol) / tot * 100) if tot > 0 else 0.0)
-    df["Delta"] = deltas
+    df['Delta'] = deltas
 
     latest = df.iloc[-1]
-    price = float(latest["Close"])
-    atr = float(latest["ATR"])
-    v_trend = int(latest["Trend"])
-    d_pct = float(latest["Delta"])
+    price = float(latest['Close'])
+    atr = float(latest['ATR'])
+    v_trend = int(latest['Trend'])
+    d_pct = float(latest['Delta'])
 
     if v_trend == 1 and d_pct >= 30.0:
         direction = "BUY"
@@ -207,13 +223,7 @@ def check_pair(tv, pair, symbol, exchange, tf_str, stats):
     else:
         return {"status": "WAIT", "outcome": outcome_msg}
 
-    if pair.endswith("JPY"):
-        decimals = 3
-    elif pair in ("XAUUSD", "BTCUSD"):
-        decimals = 2
-    else:
-        decimals = 4
-
+    decimals = get_decimals(pair)
     sl_dist = 1.5 * atr
     if direction == "BUY":
         sl, tp1, tp2, tp3, emoji = price - sl_dist, price + sl_dist, price + 2*sl_dist, price + 3*sl_dist, "🟢"
@@ -250,7 +260,7 @@ def check_pair(tv, pair, symbol, exchange, tf_str, stats):
 def send_telegram(text, with_copy_button=False):
     if not TG_TOKEN or not TG_CHAT_ID:
         return
-    base = "https://" + "api." + "telegram.org" + "/bot"
+    base = "https://api.telegram.org/bot"
     url = base + TG_TOKEN + "/sendMessage"
     payload = {"chat_id": TG_CHAT_ID, "text": text}
     if with_copy_button:
@@ -271,7 +281,7 @@ if __name__ == "__main__":
         exit(0)
 
     tf = cfg.get("timeframe", "15m")
-    active_pairs = cfg.get("pairs", ["XAUUSD", "EURUSD", "BTCUSD"])
+    active_pairs = set(cfg.get("pairs", ["XAUUSD", "EURUSD", "BTCUSD"]))
     use_filter = cfg.get("session_filter", True)
     state = load_json(STATE_FILE, {})
     stats = init_weekly_stats()
@@ -279,24 +289,25 @@ if __name__ == "__main__":
 
     tv = TvDatafeed()
 
-    for pair in TV_PAIRS:
-        is_ticked = pair in active_pairs
+    for pair, info in TV_PAIRS.items():
         has_open_trade = stats["pairs"].get(pair, {}).get("active_trade") is not None
+        is_ticked = pair in active_pairs
 
+        # Skip unticked pairs unless they still have an open trade waiting for TP1/SL
         if not is_ticked and not has_open_trade:
             continue
 
-        symbol, exchange = TV_PAIRS[pair]
-
-        if is_ticked and not has_open_trade and not is_active_session(pair, use_filter):
+        symbol, exchange = info
+        if not is_active_session(pair, use_filter) and not has_open_trade:
             print(f"Skipping {pair} (outside active MYT session)")
             continue
 
         res = check_pair(tv, pair, symbol, exchange, tf, stats)
-        time.sleep(0.5)
+        time.sleep(0.3)
 
         if res is None:
-            state[pair] = "WAIT"
+            if is_ticked:
+                state[pair] = "WAIT"
             print(f"{pair} ({exchange}:{symbol} {tf}): No data")
             continue
 
@@ -305,7 +316,6 @@ if __name__ == "__main__":
             print(res["outcome"])
 
         if not is_ticked:
-            print(f"{pair}: Checked active trade status (pair is currently unticked for new signals)")
             continue
 
         if res["status"] == "WAIT":
