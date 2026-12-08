@@ -19,23 +19,13 @@
     },
     "GBPUSD": {
       "wins": 0,
-      "losses": 0,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 1.3006,
-        "sl": 1.2995,
-        "tp1": 1.3018
-      }
+      "losses": 1,
+      "active_trade": null
     },
     "USDJPY": {
-      "wins": 0,
+      "wins": 1,
       "losses": 0,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 160.518,
-        "sl": 160.42,
-        "tp1": 160.616
-      }
+      "active_trade": null
     },
     "USDCHF": {
       "wins": 0,
@@ -82,9 +72,9 @@
       "losses": 0,
       "active_trade": {
         "direction": "SELL",
-        "entry": 187.862,
-        "sl": 188.1,
-        "tp1": 187.624
+        "entry": 187.72,
+        "sl": 188.013,
+        "tp1": 187.427
       }
     },
     "NZDJPY": {
