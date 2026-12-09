@@ -1,6 +1,6 @@
 📊 MERSINGGUN SCOREBOARD (2026-W50)
 ────────────────────
-• XAUUSD: 0W - 1L (0%)
+• XAUUSD: 0W - 2L (0%)
 • BTCUSD: 4W - 2L (67%)
 • ETHUSD: 3W - 3L (50%)
 • SOLUSD: 0W - 0L (0%)
@@ -13,11 +13,11 @@
 • AUDUSD: 0W - 0L (0%)
 • USDCAD: 0W - 0L (0%)
 • NZDUSD: 0W - 0L (0%)
-• GBPJPY: 1W - 0L (100%)
-• EURJPY: 1W - 0L (100%)
+• GBPJPY: 1W - 1L (50%)
+• EURJPY: 1W - 1L (50%)
 • AUDJPY: 2W - 0L (100%)
 • CADJPY: 0W - 0L (0%)
 • CHFJPY: 0W - 1L (0%)
 • NZDJPY: 0W - 0L (0%)
 ────────────────────
-🏆 TOTAL: 13W - 10L (57%)
+🏆 TOTAL: 13W - 13L (50%)
