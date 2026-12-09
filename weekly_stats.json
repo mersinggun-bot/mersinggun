@@ -20,7 +20,12 @@
     "EURUSD": {
       "wins": 0,
       "losses": 0,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 1.0867,
+        "sl": 1.0863,
+        "tp1": 1.0872
+      }
     },
     "GBPUSD": {
       "wins": 0,
@@ -68,13 +73,13 @@
       "active_trade": null
     },
     "AUDJPY": {
-      "wins": 0,
+      "wins": 1,
       "losses": 0,
       "active_trade": {
         "direction": "BUY",
-        "entry": 105.824,
-        "sl": 105.623,
-        "tp1": 106.025
+        "entry": 106.147,
+        "sl": 105.941,
+        "tp1": 106.353
       }
     },
     "CADJPY": {
