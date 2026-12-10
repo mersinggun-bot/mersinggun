@@ -16,8 +16,8 @@
 • GBPJPY: 1W - 1L (50%)
 • EURJPY: 2W - 3L (40%)
 • AUDJPY: 3W - 0L (100%)
-• CADJPY: 0W - 0L (0%)
+• CADJPY: 1W - 0L (100%)
 • CHFJPY: 1W - 1L (50%)
 • NZDJPY: 1W - 0L (100%)
 ────────────────────
-🏆 TOTAL: 20W - 19L (51%)
+🏆 TOTAL: 21W - 19L (52%)
