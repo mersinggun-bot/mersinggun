@@ -3,14 +3,9 @@
   "last_sent_week": "",
   "pairs": {
     "XAUUSD": {
-      "wins": 1,
+      "wins": 2,
       "losses": 2,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 3710.86,
-        "sl": 3695.05,
-        "tp1": 3726.66
-      }
+      "active_trade": null
     },
     "BTCUSD": {
       "wins": 5,
@@ -29,13 +24,8 @@
     },
     "USDJPY": {
       "wins": 3,
-      "losses": 2,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 161.086,
-        "sl": 161.234,
-        "tp1": 160.938
-      }
+      "losses": 3,
+      "active_trade": null
     },
     "USDCHF": {
       "wins": 0,
@@ -63,14 +53,9 @@
       "active_trade": null
     },
     "EURJPY": {
-      "wins": 2,
+      "wins": 3,
       "losses": 3,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 174.343,
-        "sl": 174.174,
-        "tp1": 174.512
-      }
+      "active_trade": null
     },
     "AUDJPY": {
       "wins": 3,
