@@ -1,7 +1,7 @@
 📊 MERSINGGUN SCOREBOARD (2026-W50)
 ────────────────────
 • XAUUSD: 2W - 2L (50%)
-• BTCUSD: 6W - 4L (60%)
+• BTCUSD: 6W - 5L (55%)
 • ETHUSD: 4W - 7L (36%)
 • SOLUSD: 0W - 0L (0%)
 • XRPUSD: 0W - 0L (0%)
@@ -20,4 +20,4 @@
 • CHFJPY: 1W - 1L (50%)
 • NZDJPY: 1W - 0L (100%)
 ────────────────────
-🏆 TOTAL: 26W - 24L (52%)
+🏆 TOTAL: 26W - 25L (51%)
