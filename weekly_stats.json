@@ -3,14 +3,9 @@
   "last_sent_week": "",
   "pairs": {
     "XAUUSD": {
-      "wins": 1,
+      "wins": 2,
       "losses": 0,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 3681.59,
-        "sl": 3696.95,
-        "tp1": 3666.22
-      }
+      "active_trade": null
     },
     "BTCUSD": {
       "wins": 0,
