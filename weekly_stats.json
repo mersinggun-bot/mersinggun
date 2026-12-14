@@ -53,14 +53,9 @@
       "active_trade": null
     },
     "EURJPY": {
-      "wins": 0,
+      "wins": 1,
       "losses": 2,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 173.928,
-        "sl": 174.073,
-        "tp1": 173.782
-      }
+      "active_trade": null
     },
     "AUDJPY": {
       "wins": 0,
@@ -80,7 +75,12 @@
     "NZDJPY": {
       "wins": 0,
       "losses": 0,
-      "active_trade": null
+      "active_trade": {
+        "direction": "SELL",
+        "entry": 86.466,
+        "sl": 86.666,
+        "tp1": 86.266
+      }
     },
     "ETHUSD": {
       "wins": 1,
