@@ -73,13 +73,13 @@
       "active_trade": null
     },
     "CHFJPY": {
-      "wins": 0,
+      "wins": 1,
       "losses": 0,
       "active_trade": {
         "direction": "SELL",
-        "entry": 186.228,
-        "sl": 186.525,
-        "tp1": 185.931
+        "entry": 186.028,
+        "sl": 186.341,
+        "tp1": 185.715
       }
     },
     "NZDJPY": {
