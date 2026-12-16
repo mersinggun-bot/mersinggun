@@ -68,14 +68,9 @@
       "active_trade": null
     },
     "CHFJPY": {
-      "wins": 1,
+      "wins": 2,
       "losses": 0,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 186.028,
-        "sl": 186.341,
-        "tp1": 185.715
-      }
+      "active_trade": null
     },
     "NZDJPY": {
       "wins": 0,
@@ -83,14 +78,9 @@
       "active_trade": null
     },
     "ETHUSD": {
-      "wins": 2,
+      "wins": 3,
       "losses": 5,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 1341.33,
-        "sl": 1354.96,
-        "tp1": 1327.7
-      }
+      "active_trade": null
     },
     "SOLUSD": {
       "wins": 0,
