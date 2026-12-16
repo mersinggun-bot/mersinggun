@@ -15,7 +15,12 @@
     "EURUSD": {
       "wins": 1,
       "losses": 0,
-      "active_trade": null
+      "active_trade": {
+        "direction": "SELL",
+        "entry": 1.0685,
+        "sl": 1.0698,
+        "tp1": 1.0671
+      }
     },
     "GBPUSD": {
       "wins": 0,
