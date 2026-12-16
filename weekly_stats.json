@@ -13,14 +13,9 @@
       "active_trade": null
     },
     "EURUSD": {
-      "wins": 1,
+      "wins": 2,
       "losses": 0,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 1.0685,
-        "sl": 1.0698,
-        "tp1": 1.0671
-      }
+      "active_trade": null
     },
     "GBPUSD": {
       "wins": 0,
@@ -32,9 +27,9 @@
       "losses": 1,
       "active_trade": {
         "direction": "BUY",
-        "entry": 162.19,
-        "sl": 162.054,
-        "tp1": 162.326
+        "entry": 162.248,
+        "sl": 162.12,
+        "tp1": 162.376
       }
     },
     "USDCHF": {
