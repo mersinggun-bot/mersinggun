@@ -85,7 +85,12 @@
     "ETHUSD": {
       "wins": 6,
       "losses": 5,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 1476.15,
+        "sl": 1467.01,
+        "tp1": 1485.29
+      }
     },
     "SOLUSD": {
       "wins": 0,
