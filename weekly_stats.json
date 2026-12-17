@@ -55,7 +55,12 @@
     "EURJPY": {
       "wins": 1,
       "losses": 4,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 173.183,
+        "sl": 172.965,
+        "tp1": 173.4
+      }
     },
     "AUDJPY": {
       "wins": 0,
@@ -78,14 +83,9 @@
       "active_trade": null
     },
     "ETHUSD": {
-      "wins": 5,
+      "wins": 6,
       "losses": 5,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 1465.27,
-        "sl": 1445.91,
-        "tp1": 1484.63
-      }
+      "active_trade": null
     },
     "SOLUSD": {
       "wins": 0,
