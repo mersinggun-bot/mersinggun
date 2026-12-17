@@ -18,19 +18,19 @@
       "active_trade": null
     },
     "EURUSD": {
-      "wins": 2,
+      "wins": 3,
       "losses": 0,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 1.0686,
-        "sl": 1.0679,
-        "tp1": 1.0692
-      }
+      "active_trade": null
     },
     "GBPUSD": {
       "wins": 0,
       "losses": 2,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 1.2783,
+        "sl": 1.2773,
+        "tp1": 1.2793
+      }
     },
     "USDJPY": {
       "wins": 1,
