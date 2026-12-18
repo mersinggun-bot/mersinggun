@@ -3,12 +3,12 @@
   "XAUUSD": "WAIT",
   "EURUSD": "WAIT",
   "ETHUSD": "WAIT",
-  "GBPJPY": "BUY",
+  "GBPJPY": "WAIT",
   "EURJPY": "WAIT",
   "GBPUSD": "WAIT",
-  "USDJPY": "WAIT",
+  "USDJPY": "BUY",
   "AUDJPY": "WAIT",
   "CADJPY": "WAIT",
   "CHFJPY": "WAIT",
-  "NZDJPY": "BUY"
+  "NZDJPY": "WAIT"
 }

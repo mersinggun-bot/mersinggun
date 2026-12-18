@@ -6,7 +6,7 @@
 • SOLUSD: 0W - 0L (0%)
 • XRPUSD: 0W - 0L (0%)
 • BNBUSD: 0W - 0L (0%)
-• EURUSD: 3W - 0L (100%)
+• EURUSD: 4W - 0L (100%)
 • GBPUSD: 0W - 3L (0%)
 • USDJPY: 3W - 2L (60%)
 • USDCHF: 0W - 0L (0%)
@@ -20,4 +20,4 @@
 • CHFJPY: 2W - 0L (100%)
 • NZDJPY: 0W - 2L (0%)
 ────────────────────
-🏆 TOTAL: 34W - 30L (53%)
+🏆 TOTAL: 35W - 30L (54%)
