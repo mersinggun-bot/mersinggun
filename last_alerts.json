@@ -8,7 +8,7 @@
   "GBPUSD": "WAIT",
   "USDJPY": "BUY",
   "AUDJPY": "WAIT",
-  "CADJPY": "BUY",
+  "CADJPY": "WAIT",
   "CHFJPY": "WAIT",
-  "NZDJPY": "BUY"
+  "NZDJPY": "WAIT"
 }

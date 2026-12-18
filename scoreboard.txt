@@ -8,7 +8,7 @@
 • BNBUSD: 0W - 0L (0%)
 • EURUSD: 4W - 0L (100%)
 • GBPUSD: 0W - 3L (0%)
-• USDJPY: 3W - 2L (60%)
+• USDJPY: 3W - 3L (50%)
 • USDCHF: 0W - 0L (0%)
 • AUDUSD: 0W - 0L (0%)
 • USDCAD: 0W - 0L (0%)
@@ -20,4 +20,4 @@
 • CHFJPY: 2W - 0L (100%)
 • NZDJPY: 0W - 2L (0%)
 ────────────────────
-🏆 TOTAL: 35W - 31L (53%)
+🏆 TOTAL: 35W - 32L (52%)

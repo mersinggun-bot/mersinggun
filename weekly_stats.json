@@ -24,13 +24,8 @@
     },
     "USDJPY": {
       "wins": 3,
-      "losses": 2,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 161.743,
-        "sl": 161.628,
-        "tp1": 161.858
-      }
+      "losses": 3,
+      "active_trade": null
     },
     "USDCHF": {
       "wins": 0,
