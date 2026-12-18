@@ -87,9 +87,9 @@
       "losses": 2,
       "active_trade": {
         "direction": "BUY",
-        "entry": 86.563,
-        "sl": 86.357,
-        "tp1": 86.769
+        "entry": 86.664,
+        "sl": 86.438,
+        "tp1": 86.89
       }
     },
     "ETHUSD": {
