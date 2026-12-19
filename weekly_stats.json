@@ -11,10 +11,10 @@
       "wins": 6,
       "losses": 3,
       "active_trade": {
-        "direction": "BUY",
-        "entry": 47051.78,
-        "sl": 46607.7,
-        "tp1": 47495.86
+        "direction": "SELL",
+        "entry": 46761.25,
+        "sl": 47010.21,
+        "tp1": 46512.29
       }
     },
     "EURUSD": {
