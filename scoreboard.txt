@@ -2,7 +2,7 @@
 ────────────────────
 • XAUUSD: 5W - 5L (50%)
 • BTCUSD: 6W - 4L (60%)
-• ETHUSD: 7W - 6L (54%)
+• ETHUSD: 7W - 7L (50%)
 • SOLUSD: 0W - 0L (0%)
 • XRPUSD: 0W - 0L (0%)
 • BNBUSD: 0W - 0L (0%)
@@ -20,4 +20,4 @@
 • CHFJPY: 2W - 0L (100%)
 • NZDJPY: 0W - 2L (0%)
 ────────────────────
-🏆 TOTAL: 36W - 33L (52%)
+🏆 TOTAL: 36W - 34L (51%)
