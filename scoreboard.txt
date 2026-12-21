@@ -17,7 +17,7 @@
 • EURJPY: 1W - 0L (100%)
 • AUDJPY: 0W - 0L (0%)
 • CADJPY: 1W - 0L (100%)
-• CHFJPY: 0W - 0L (0%)
+• CHFJPY: 0W - 1L (0%)
 • NZDJPY: 0W - 0L (0%)
 ────────────────────
-🏆 TOTAL: 3W - 4L (43%)
+🏆 TOTAL: 3W - 5L (38%)
