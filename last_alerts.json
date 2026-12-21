@@ -1,6 +1,6 @@
 {
   "BTCUSD": "WAIT",
-  "XAUUSD": "WAIT",
+  "XAUUSD": "SELL",
   "EURUSD": "WAIT",
   "ETHUSD": "WAIT",
   "GBPJPY": "WAIT",
@@ -9,6 +9,6 @@
   "USDJPY": "WAIT",
   "AUDJPY": "WAIT",
   "CADJPY": "WAIT",
-  "CHFJPY": "BUY",
+  "CHFJPY": "WAIT",
   "NZDJPY": "WAIT"
 }
