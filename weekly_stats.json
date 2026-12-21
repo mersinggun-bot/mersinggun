@@ -60,7 +60,12 @@
     "EURJPY": {
       "wins": 1,
       "losses": 1,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 173.054,
+        "sl": 172.918,
+        "tp1": 173.19
+      }
     },
     "AUDJPY": {
       "wins": 0,
