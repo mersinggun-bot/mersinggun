@@ -23,14 +23,9 @@
       "active_trade": null
     },
     "GBPUSD": {
-      "wins": 0,
+      "wins": 1,
       "losses": 1,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 1.2762,
-        "sl": 1.2771,
-        "tp1": 1.2753
-      }
+      "active_trade": null
     },
     "USDJPY": {
       "wins": 0,
@@ -93,14 +88,9 @@
       }
     },
     "ETHUSD": {
-      "wins": 1,
+      "wins": 2,
       "losses": 1,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 1466.9,
-        "sl": 1481.82,
-        "tp1": 1451.98
-      }
+      "active_trade": null
     },
     "SOLUSD": {
       "wins": 0,
