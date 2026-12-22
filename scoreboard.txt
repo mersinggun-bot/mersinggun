@@ -13,11 +13,11 @@
 • AUDUSD: 0W - 0L (0%)
 • USDCAD: 0W - 0L (0%)
 • NZDUSD: 0W - 0L (0%)
-• GBPJPY: 0W - 3L (0%)
+• GBPJPY: 1W - 3L (25%)
 • EURJPY: 4W - 1L (80%)
 • AUDJPY: 0W - 0L (0%)
 • CADJPY: 1W - 0L (100%)
 • CHFJPY: 0W - 1L (0%)
 • NZDJPY: 1W - 0L (100%)
 ────────────────────
-🏆 TOTAL: 12W - 16L (43%)
+🏆 TOTAL: 13W - 16L (45%)
