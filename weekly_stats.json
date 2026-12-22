@@ -5,7 +5,12 @@
     "XAUUSD": {
       "wins": 1,
       "losses": 1,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 3606.87,
+        "sl": 3600.24,
+        "tp1": 3613.5
+      }
     },
     "BTCUSD": {
       "wins": 2,
@@ -24,13 +29,8 @@
     },
     "USDJPY": {
       "wins": 0,
-      "losses": 2,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 161.699,
-        "sl": 161.659,
-        "tp1": 161.739
-      }
+      "losses": 3,
+      "active_trade": null
     },
     "USDCHF": {
       "wins": 0,
