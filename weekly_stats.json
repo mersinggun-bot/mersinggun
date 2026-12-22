@@ -9,13 +9,8 @@
     },
     "BTCUSD": {
       "wins": 1,
-      "losses": 2,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 45663.94,
-        "sl": 45363.02,
-        "tp1": 45964.86
-      }
+      "losses": 3,
+      "active_trade": null
     },
     "EURUSD": {
       "wins": 1,
@@ -78,24 +73,14 @@
       "active_trade": null
     },
     "NZDJPY": {
-      "wins": 0,
+      "wins": 1,
       "losses": 0,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 86.664,
-        "sl": 86.438,
-        "tp1": 86.89
-      }
+      "active_trade": null
     },
     "ETHUSD": {
       "wins": 2,
-      "losses": 1,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 1477.89,
-        "sl": 1466.73,
-        "tp1": 1489.05
-      }
+      "losses": 2,
+      "active_trade": null
     },
     "SOLUSD": {
       "wins": 0,
