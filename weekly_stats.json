@@ -7,9 +7,9 @@
       "losses": 4,
       "active_trade": {
         "direction": "BUY",
-        "entry": 3604.91,
-        "sl": 3593.92,
-        "tp1": 3615.89
+        "entry": 3611.24,
+        "sl": 3603.84,
+        "tp1": 3618.65
       }
     },
     "BTCUSD": {
@@ -64,13 +64,8 @@
     },
     "EURJPY": {
       "wins": 4,
-      "losses": 4,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 172.635,
-        "sl": 172.742,
-        "tp1": 172.528
-      }
+      "losses": 5,
+      "active_trade": null
     },
     "AUDJPY": {
       "wins": 0,
