@@ -15,7 +15,12 @@
     "BTCUSD": {
       "wins": 2,
       "losses": 5,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 47331.72,
+        "sl": 47103.29,
+        "tp1": 47560.15
+      }
     },
     "EURUSD": {
       "wins": 1,
@@ -54,13 +59,8 @@
     },
     "GBPJPY": {
       "wins": 2,
-      "losses": 4,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 206.231,
-        "sl": 206.39,
-        "tp1": 206.072
-      }
+      "losses": 5,
+      "active_trade": null
     },
     "EURJPY": {
       "wins": 4,
@@ -80,7 +80,12 @@
     "CHFJPY": {
       "wins": 0,
       "losses": 1,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 187.006,
+        "sl": 186.732,
+        "tp1": 187.28
+      }
     },
     "NZDJPY": {
       "wins": 1,
@@ -90,7 +95,12 @@
     "ETHUSD": {
       "wins": 3,
       "losses": 4,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 1525.2,
+        "sl": 1517.67,
+        "tp1": 1532.73
+      }
     },
     "SOLUSD": {
       "wins": 0,
