@@ -77,9 +77,9 @@
       "losses": 1,
       "active_trade": {
         "direction": "BUY",
-        "entry": 187.006,
+        "entry": 187.002,
         "sl": 186.732,
-        "tp1": 187.28
+        "tp1": 187.272
       }
     },
     "NZDJPY": {
