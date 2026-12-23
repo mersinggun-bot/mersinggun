@@ -54,13 +54,8 @@
     },
     "GBPJPY": {
       "wins": 2,
-      "losses": 3,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 206.648,
-        "sl": 206.452,
-        "tp1": 206.844
-      }
+      "losses": 4,
+      "active_trade": null
     },
     "EURJPY": {
       "wins": 4,
