@@ -3,24 +3,19 @@
   "last_sent_week": "",
   "pairs": {
     "XAUUSD": {
-      "wins": 2,
+      "wins": 3,
       "losses": 4,
       "active_trade": {
         "direction": "BUY",
-        "entry": 3611.24,
-        "sl": 3603.84,
-        "tp1": 3618.65
+        "entry": 3623.41,
+        "sl": 3616.5,
+        "tp1": 3630.31
       }
     },
     "BTCUSD": {
       "wins": 2,
-      "losses": 5,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 47331.72,
-        "sl": 47103.29,
-        "tp1": 47560.15
-      }
+      "losses": 6,
+      "active_trade": null
     },
     "EURUSD": {
       "wins": 1,
@@ -94,13 +89,8 @@
     },
     "ETHUSD": {
       "wins": 3,
-      "losses": 4,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 1525.2,
-        "sl": 1517.67,
-        "tp1": 1532.73
-      }
+      "losses": 5,
+      "active_trade": null
     },
     "SOLUSD": {
       "wins": 0,
