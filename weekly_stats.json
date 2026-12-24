@@ -5,7 +5,12 @@
     "XAUUSD": {
       "wins": 3,
       "losses": 5,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 3631.99,
+        "sl": 3621.19,
+        "tp1": 3642.79
+      }
     },
     "BTCUSD": {
       "wins": 2,
