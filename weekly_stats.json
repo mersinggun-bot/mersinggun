@@ -8,14 +8,9 @@
       "active_trade": null
     },
     "BTCUSD": {
-      "wins": 4,
+      "wins": 5,
       "losses": 8,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 49988.21,
-        "sl": 49632.22,
-        "tp1": 50344.2
-      }
+      "active_trade": null
     },
     "EURUSD": {
       "wins": 2,
