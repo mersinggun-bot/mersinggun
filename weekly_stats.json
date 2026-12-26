@@ -10,7 +10,12 @@
     "BTCUSD": {
       "wins": 6,
       "losses": 11,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 49646.2,
+        "sl": 49484.2,
+        "tp1": 49808.2
+      }
     },
     "EURUSD": {
       "wins": 2,
@@ -78,14 +83,9 @@
       "active_trade": null
     },
     "ETHUSD": {
-      "wins": 5,
+      "wins": 6,
       "losses": 9,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 1577.93,
-        "sl": 1570.98,
-        "tp1": 1584.88
-      }
+      "active_trade": null
     },
     "SOLUSD": {
       "wins": 0,
