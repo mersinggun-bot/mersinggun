@@ -1,30 +1,30 @@
 {
-  "week_id": "2026-W52",
+  "week_id": "2026-W53",
   "last_sent_week": "",
   "pairs": {
     "XAUUSD": {
-      "wins": 4,
-      "losses": 6,
+      "wins": 0,
+      "losses": 0,
       "active_trade": null
     },
     "BTCUSD": {
-      "wins": 7,
-      "losses": 15,
+      "wins": 0,
+      "losses": 0,
       "active_trade": null
     },
     "EURUSD": {
-      "wins": 2,
-      "losses": 2,
+      "wins": 0,
+      "losses": 0,
       "active_trade": null
     },
     "GBPUSD": {
-      "wins": 2,
-      "losses": 1,
+      "wins": 0,
+      "losses": 0,
       "active_trade": null
     },
     "USDJPY": {
-      "wins": 2,
-      "losses": 6,
+      "wins": 0,
+      "losses": 0,
       "active_trade": null
     },
     "USDCHF": {
@@ -48,13 +48,13 @@
       "active_trade": null
     },
     "GBPJPY": {
-      "wins": 4,
-      "losses": 5,
+      "wins": 0,
+      "losses": 0,
       "active_trade": null
     },
     "EURJPY": {
-      "wins": 5,
-      "losses": 5,
+      "wins": 0,
+      "losses": 0,
       "active_trade": null
     },
     "AUDJPY": {
@@ -63,23 +63,23 @@
       "active_trade": null
     },
     "CADJPY": {
-      "wins": 1,
+      "wins": 0,
       "losses": 0,
       "active_trade": null
     },
     "CHFJPY": {
-      "wins": 1,
-      "losses": 1,
+      "wins": 0,
+      "losses": 0,
       "active_trade": null
     },
     "NZDJPY": {
-      "wins": 1,
+      "wins": 0,
       "losses": 0,
       "active_trade": null
     },
     "ETHUSD": {
-      "wins": 6,
-      "losses": 10,
+      "wins": 0,
+      "losses": 0,
       "active_trade": null
     },
     "SOLUSD": {
@@ -99,19 +99,19 @@
     }
   },
   "last_week": {
-    "week_id": "2026-W51",
+    "week_id": "2026-W52",
     "pairs": {
       "XAUUSD": {
-        "wins": 5,
-        "losses": 5
+        "wins": 4,
+        "losses": 6
       },
       "BTCUSD": {
         "wins": 7,
-        "losses": 5
+        "losses": 15
       },
       "ETHUSD": {
-        "wins": 7,
-        "losses": 9
+        "wins": 6,
+        "losses": 10
       },
       "SOLUSD": {
         "wins": 0,
@@ -126,16 +126,16 @@
         "losses": 0
       },
       "EURUSD": {
-        "wins": 4,
-        "losses": 0
+        "wins": 2,
+        "losses": 2
       },
       "GBPUSD": {
-        "wins": 0,
-        "losses": 3
+        "wins": 2,
+        "losses": 1
       },
       "USDJPY": {
-        "wins": 4,
-        "losses": 3
+        "wins": 2,
+        "losses": 6
       },
       "USDCHF": {
         "wins": 0,
@@ -155,27 +155,27 @@
       },
       "GBPJPY": {
         "wins": 4,
-        "losses": 2
+        "losses": 5
       },
       "EURJPY": {
-        "wins": 3,
-        "losses": 6
+        "wins": 5,
+        "losses": 5
       },
       "AUDJPY": {
-        "wins": 1,
+        "wins": 0,
         "losses": 0
       },
       "CADJPY": {
-        "wins": 0,
-        "losses": 2
-      },
-      "CHFJPY": {
-        "wins": 2,
+        "wins": 1,
         "losses": 0
       },
+      "CHFJPY": {
+        "wins": 1,
+        "losses": 1
+      },
       "NZDJPY": {
-        "wins": 0,
-        "losses": 2
+        "wins": 1,
+        "losses": 0
       }
     }
   }
