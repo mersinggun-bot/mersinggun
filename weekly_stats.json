@@ -79,13 +79,8 @@
     },
     "NZDJPY": {
       "wins": 0,
-      "losses": 0,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 87.614,
-        "sl": 87.45,
-        "tp1": 87.778
-      }
+      "losses": 1,
+      "active_trade": null
     },
     "ETHUSD": {
       "wins": 3,
