@@ -3,14 +3,9 @@
   "last_sent_week": "",
   "pairs": {
     "XAUUSD": {
-      "wins": 0,
+      "wins": 1,
       "losses": 0,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 3602.18,
-        "sl": 3596.37,
-        "tp1": 3608.0
-      }
+      "active_trade": null
     },
     "BTCUSD": {
       "wins": 2,
@@ -28,14 +23,9 @@
       }
     },
     "GBPUSD": {
-      "wins": 1,
+      "wins": 2,
       "losses": 0,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 1.2778,
-        "sl": 1.2774,
-        "tp1": 1.2783
-      }
+      "active_trade": null
     },
     "USDJPY": {
       "wins": 0,
