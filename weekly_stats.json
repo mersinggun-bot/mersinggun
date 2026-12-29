@@ -10,7 +10,12 @@
     "BTCUSD": {
       "wins": 2,
       "losses": 4,
-      "active_trade": null
+      "active_trade": {
+        "direction": "SELL",
+        "entry": 48239.89,
+        "sl": 48486.82,
+        "tp1": 47992.96
+      }
     },
     "EURUSD": {
       "wins": 0,
@@ -69,13 +74,8 @@
     },
     "CHFJPY": {
       "wins": 0,
-      "losses": 0,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 188.282,
-        "sl": 188.016,
-        "tp1": 188.548
-      }
+      "losses": 1,
+      "active_trade": null
     },
     "NZDJPY": {
       "wins": 0,
