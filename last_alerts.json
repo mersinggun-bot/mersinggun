@@ -1,14 +1,14 @@
 {
   "BTCUSD": "WAIT",
-  "XAUUSD": "BUY",
-  "EURUSD": "WAIT",
+  "XAUUSD": "WAIT",
+  "EURUSD": "SELL",
   "ETHUSD": "WAIT",
   "GBPJPY": "SELL",
   "EURJPY": "WAIT",
-  "GBPUSD": "WAIT",
+  "GBPUSD": "SELL",
   "USDJPY": "WAIT",
   "AUDJPY": "SELL",
   "CADJPY": "WAIT",
   "CHFJPY": "WAIT",
-  "NZDJPY": "WAIT"
+  "NZDJPY": "SELL"
 }
