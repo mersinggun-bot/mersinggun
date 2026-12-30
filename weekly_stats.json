@@ -72,9 +72,9 @@
       "losses": 0,
       "active_trade": {
         "direction": "SELL",
-        "entry": 105.282,
-        "sl": 105.504,
-        "tp1": 105.06
+        "entry": 105.273,
+        "sl": 105.512,
+        "tp1": 105.034
       }
     },
     "CADJPY": {
