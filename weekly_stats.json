@@ -62,9 +62,9 @@
       "losses": 0,
       "active_trade": {
         "direction": "SELL",
-        "entry": 105.076,
-        "sl": 105.324,
-        "tp1": 104.828
+        "entry": 105.002,
+        "sl": 105.212,
+        "tp1": 104.792
       }
     },
     "CADJPY": {
@@ -83,19 +83,19 @@
       }
     },
     "NZDJPY": {
-      "wins": 0,
+      "wins": 1,
       "losses": 1,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 87.049,
-        "sl": 87.258,
-        "tp1": 86.841
-      }
+      "active_trade": null
     },
     "ETHUSD": {
       "wins": 4,
       "losses": 2,
-      "active_trade": null
+      "active_trade": {
+        "direction": "SELL",
+        "entry": 1554.71,
+        "sl": 1565.92,
+        "tp1": 1543.5
+      }
     },
     "SOLUSD": {
       "wins": 0,

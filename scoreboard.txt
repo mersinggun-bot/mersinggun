@@ -18,6 +18,6 @@
 • AUDJPY: 1W - 0L (100%)
 • CADJPY: 1W - 0L (100%)
 • CHFJPY: 1W - 1L (50%)
-• NZDJPY: 0W - 1L (0%)
+• NZDJPY: 1W - 1L (50%)
 ────────────────────
-🏆 TOTAL: 19W - 25L (43%)
+🏆 TOTAL: 20W - 25L (44%)
