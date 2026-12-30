@@ -24,13 +24,8 @@
     },
     "GBPUSD": {
       "wins": 4,
-      "losses": 2,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 1.2725,
-        "sl": 1.2713,
-        "tp1": 1.2737
-      }
+      "losses": 3,
+      "active_trade": null
     },
     "USDJPY": {
       "wins": 1,
