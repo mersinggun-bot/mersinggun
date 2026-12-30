@@ -5,7 +5,12 @@
     "XAUUSD": {
       "wins": 2,
       "losses": 1,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 3548.6,
+        "sl": 3537.55,
+        "tp1": 3559.65
+      }
     },
     "BTCUSD": {
       "wins": 2,
@@ -14,18 +19,18 @@
     },
     "EURUSD": {
       "wins": 0,
-      "losses": 3,
-      "active_trade": {
-        "direction": "SELL",
-        "entry": 1.0612,
-        "sl": 1.0619,
-        "tp1": 1.0604
-      }
+      "losses": 4,
+      "active_trade": null
     },
     "GBPUSD": {
       "wins": 4,
       "losses": 2,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 1.2725,
+        "sl": 1.2713,
+        "tp1": 1.2737
+      }
     },
     "USDJPY": {
       "wins": 1,
