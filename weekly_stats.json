@@ -64,13 +64,8 @@
     },
     "AUDJPY": {
       "wins": 1,
-      "losses": 1,
-      "active_trade": {
-        "direction": "BUY",
-        "entry": 105.434,
-        "sl": 105.252,
-        "tp1": 105.616
-      }
+      "losses": 2,
+      "active_trade": null
     },
     "CADJPY": {
       "wins": 1,
