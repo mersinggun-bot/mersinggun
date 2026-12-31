@@ -2,7 +2,7 @@
 ────────────────────
 • XAUUSD: 3W - 2L (60%)
 • BTCUSD: 3W - 6L (33%)
-• ETHUSD: 5W - 3L (62%)
+• ETHUSD: 6W - 3L (67%)
 • SOLUSD: 0W - 0L (0%)
 • XRPUSD: 0W - 0L (0%)
 • BNBUSD: 0W - 0L (0%)
@@ -14,10 +14,10 @@
 • USDCAD: 0W - 0L (0%)
 • NZDUSD: 0W - 0L (0%)
 • GBPJPY: 2W - 0L (100%)
-• EURJPY: 1W - 4L (20%)
+• EURJPY: 1W - 5L (17%)
 • AUDJPY: 1W - 2L (33%)
 • CADJPY: 1W - 0L (100%)
 • CHFJPY: 2W - 1L (67%)
 • NZDJPY: 1W - 1L (50%)
 ────────────────────
-🏆 TOTAL: 24W - 31L (44%)
+🏆 TOTAL: 25W - 32L (44%)
