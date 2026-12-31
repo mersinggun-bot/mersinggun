@@ -5,9 +5,9 @@
   "ETHUSD": "BUY",
   "GBPJPY": "WAIT",
   "EURJPY": "WAIT",
-  "GBPUSD": "WAIT",
+  "GBPUSD": "SELL",
   "USDJPY": "WAIT",
-  "AUDJPY": "BUY",
+  "AUDJPY": "WAIT",
   "CADJPY": "WAIT",
   "CHFJPY": "WAIT",
   "NZDJPY": "WAIT"
