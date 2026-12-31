@@ -70,7 +70,12 @@
     "CADJPY": {
       "wins": 1,
       "losses": 0,
-      "active_trade": null
+      "active_trade": {
+        "direction": "BUY",
+        "entry": 112.81,
+        "sl": 112.652,
+        "tp1": 112.968
+      }
     },
     "CHFJPY": {
       "wins": 2,
